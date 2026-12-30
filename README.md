@@ -24,3 +24,6 @@ This source snapshot matches the independent audited code (previously 180/180 au
 
 ## Contextual visual refinement
 Demo trips now use real destination photographs (with license and source credits), fictional Indian participant names, an original SettleBridge mark, and specific questions for unclear sample balances. The app remains an independent simulation, visibly separate from Google Pay; no actual GPay sync or transaction is implied. See [visual refinement notes and image credits](docs/VISUAL_REFINEMENT.md).
+
+## Settlement safety follow-up
+Duplicate descriptions are checked despite reordering, punctuation and common connecting words, earlier payments are shown for comparison, and direction tabs preserve the separate review workspaces until the trip is reset or closed. See [settlement safety update](docs/SETTLEMENT_SAFETY_UPDATE.md). The diagnostic evaluator is local opt-in only: use `http://127.0.0.1:3050/?evaluator=1` when running the prototype locally; testers do not see an evaluator button.

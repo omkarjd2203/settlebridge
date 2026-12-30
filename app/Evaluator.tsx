@@ -1,6 +1,13 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useSyncExternalStore, type ReactNode } from "react";
+const subscribe = () => () => {};
+function localEvaluator() {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
+    new URLSearchParams(window.location.search).get("evaluator") === "1";
+}
 export default function Evaluator({ children }: { children: ReactNode }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const enabled = useSyncExternalStore(subscribe, localEvaluator, () => false);
+  if (!enabled) return null;
   return (
     <>
       <button className="evaluator" onClick={() => modal.current?.showModal()}>

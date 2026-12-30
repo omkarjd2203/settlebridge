@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name }).click();
 async function review(
@@ -61,34 +61,34 @@ test("Goa never nets directions and exclusion has no assumed price", async ({
   page,
 }) => {
   await click(page, "Goa trip");
-  await expect(page.locator(".expense")).toHaveCount(3);
-  await expect(page.locator(".balance .total")).toHaveText("₹4,400");
+  await expect(page.locator(".active-session").locator(".expense")).toHaveCount(3);
+  await expect(page.locator(".active-session").locator(".balance .total")).toHaveText("₹4,400");
   await click(page, "Money owed to me");
-  await expect(page.locator(".balance .total")).toHaveText("₹250");
+  await expect(page.locator(".active-session").locator(".balance .total")).toHaveText("₹250");
   await click(page, "I owe money");
   await click(page, "View Dinner");
   await click(page, "Review balance");
-  await page.getByLabel(/didn't participate/).check();
+  await page.locator(".active-session").getByLabel(/didn't participate/).check();
   await click(page, "Continue");
   await click(page, "Help me check this");
-  await page.getByLabel("What happened").fill("I skipped part of dinner D1");
-  await page.getByLabel(/I agree to send/).check();
+  await page.locator(".active-session").getByLabel("What happened").fill("I skipped part of dinner D1");
+  await page.locator(".active-session").getByLabel(/I agree to send/).check();
   const sent = page.waitForRequest("**/api/analyze");
   await page
-    .locator(".ai")
+    .locator(".active-session .ai")
     .getByRole("button", { name: "Help me check this" })
     .click();
   const data = (await sent).postDataJSON();
   expect(data.rows.map((r: { id: string }) => r.id)).toEqual(["D1"]);
   expect(JSON.stringify(data)).not.toContain("Goa");
-  await expect(page.locator(".ai small")).toHaveText("Local check · no live AI");
+  await expect(page.locator(".active-session").locator(".ai small")).toHaveText("Local check · no live AI");
   await expect(page.getByText("Check the proposed reduction")).toBeVisible();
-  await expect(page.getByLabel("Proposed reduction")).toHaveValue("");
+  await expect(page.locator(".active-session").getByLabel("Proposed reduction")).toHaveValue("");
   await expect(
-    page.getByLabel("Affected balance").locator("option"),
+    page.locator(".active-session").getByLabel("Affected balance").locator("option"),
   ).toHaveCount(2);
   await click(page, "View balance");
-  await expect(page.locator(".review .total")).toHaveText("₹4,400");
+  await expect(page.locator(".active-session").locator(".review .total")).toHaveText("₹4,400");
 });
 test("Wrong trip, missing expense and foreign code stay unresolved with no analysis", async ({
   page,
@@ -131,7 +131,6 @@ test("Clean Pondicherry and empty organizer direction bypass analysis", async ({
   await click(page, "View balance");
   await click(page, "Return to expense");
   await click(page, "Back");
-  page.once("dialog", (d) => d.accept());
   await click(page, "Money owed to me");
   await expect(page.getByText(/No recorded expenses/)).toBeVisible();
   await expect(
@@ -163,6 +162,12 @@ test("Changing trips cancels a review even with shared H1 and Friend A", async (
   await review(page, "Kasol", "Accommodation", /Something else/);
   await page.getByLabel("What happened").fill("I paid Friend A for H1");
   await page.getByLabel(/I agree to send/).check();
+  // Either the held response arrives or the local timeout cancels the request.
+  // Observe both from dispatch, so slow browsers cannot miss the terminal event.
+  const settled = Promise.race([
+    page.waitForResponse("**/api/analyze"),
+    page.waitForEvent("requestfailed", {predicate: r => r.url().endsWith("/api/analyze")}),
+  ]);
   const sent = page.waitForRequest("**/api/analyze");
   await page
     .locator(".ai")
@@ -177,9 +182,8 @@ test("Changing trips cancels a review even with shared H1 and Friend A", async (
   page.once("dialog", (d) => d.accept());
   await click(page, "Change trip");
   await review(page, "Goa", "Hotel", /Something else/);
-  const done = page.waitForResponse("**/api/analyze");
   finish();
-  await done;
+  await settled;
   await page.waitForLoadState("networkidle");
   await expect(page.getByLabel("What happened")).toHaveValue("");
   await expect(page.locator(".finding")).toHaveCount(0);
@@ -196,16 +200,15 @@ test("Manual direction changes keep original entries and allow ten distinct expe
   for (let i = 1; i <= 10; i++) {
     if (i === 2) {
       await click(page, "Money owed to me");
-      page.once("dialog", (d) => d.accept());
       await click(page, "I owe money");
     }
     if (i > 1) await click(page, "Add recorded balance");
-    await page.getByLabel("Expense", { exact: true }).fill("Meal " + i);
-    await page.getByLabel("Amount still owed").fill("100.01");
+    await page.locator(".active-session").getByLabel("Expense", { exact: true }).fill("Meal " + i);
+    await page.locator(".active-session").getByLabel("Amount still owed").fill("100.01");
     await click(page, "Save balance");
   }
-  await expect(page.locator(".expense")).toHaveCount(10);
-  await expect(page.locator(".balance .total")).toHaveText("₹1,000.10");
+  await expect(page.locator(".active-session").locator(".expense")).toHaveCount(10);
+  await expect(page.locator(".active-session").locator(".balance .total")).toHaveText("₹1,000.10");
   await expect(
     page.getByRole("button", { name: "Add recorded balance" }),
   ).toHaveCount(0);

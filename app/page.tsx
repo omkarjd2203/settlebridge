@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,7 +11,6 @@ import {
   Download,
 } from "lucide-react";
 import {
-  example,
   sensitive,
   type Correction,
   money,
@@ -50,14 +49,30 @@ function totalFor(rows: Row[]) {
   return rows.length ? money(reconcile(rows, []).total) : "Not listed";
 }
 type Direction = "owed" | "incoming";
+type DirectionLedger = { events: Payment[]; corrections: Correction[] };
+function emptyLedgers(): Record<Direction, DirectionLedger> {
+  return { owed: {events: [], corrections: []}, incoming: {events: [], corrections: []} };
+}
+type OppositeBalance = { row: Row; remaining: number };
+
 export default function Home() {
   const [trip, setTrip] = useState<Trip>();
   const [direction, switchTo] = useState<Direction>("owed");
   const [own, setOwn] = useState(false);
+  const [visited, setVisited] = useState<Direction[]>([]);
+  const [ledgers, setLedgers] = useState(emptyLedgers);
+  function visit(d: Direction) {
+    setVisited(old => old.includes(d) ? old : [...old, d]);
+    switchTo(d);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".active-session h1")?.focus({preventScroll:true}));
+  }
   const [mode, start] = useState<Snapshot["mode"]>(paths[0]);
   function enter(next: Trip, path: Snapshot["mode"]) {
     setTrip(next);
-    switchTo(next.incoming.length && !next.owed.length ? "incoming" : "owed");
+    const d = next.incoming.length && !next.owed.length ? "incoming" : "owed";
+    setVisited([d]);
+    setLedgers(emptyLedgers());
+    switchTo(d);
     start(path);
     window.scrollTo(0, 0);
   }
@@ -89,15 +104,29 @@ export default function Home() {
       </header>
       {trip ? (
         <DemoNames enabled={!!trip.scenario}>
-        <Session
-          key={JSON.stringify([trip.name, direction])}
-          trip={trip}
-          mode={mode}
-          direction={direction}
-          leave={leave}
-          changeDirection={switchTo}
-          saveRows={(rows) => setTrip({ ...trip, [direction]: rows })}
-        />
+          {visited.map(d => {
+            const other = d === "owed" ? "incoming" : "owed";
+            const oppositeRows = trip[other];
+            const oppositeLines = oppositeRows.length
+              ? reconcile(oppositeRows, ledgers[other].events, ledgers[other].corrections).lines : [];
+            const opposite: OppositeBalance[] = oppositeRows.map((r, i) => ({ row: r, remaining: oppositeLines[i].remaining }));
+            return <div key={d} hidden={d !== direction} inert={d !== direction}
+              className={"direction-session" + (d === direction ? " active-session" : "")}>
+              <Session
+                trip={trip}
+                mode={mode}
+                direction={d}
+                leave={leave}
+                changeDirection={visit}
+                saveRows={(rows) => setTrip(old => old ? { ...old, [d]: rows } : old)}
+                events={ledgers[d].events}
+                setEvents={(events) => setLedgers(old => ({ ...old, [d]: {...old[d], events} }))}
+                corrections={ledgers[d].corrections}
+                revise={(corrections) => setLedgers(old => ({ ...old, [d]: {...old[d], corrections} }))}
+                opposite={opposite}
+              />
+            </div>;
+          })}
         </DemoNames>
       ) : own ? (
         <section className="own">
@@ -209,6 +238,7 @@ function Session({
   leave,
   changeDirection,
   saveRows,
+  events, setEvents, corrections, revise, opposite,
 }: {
   trip: Trip;
   mode: Snapshot["mode"];
@@ -216,12 +246,18 @@ function Session({
   leave: () => void;
   changeDirection: (d: Direction) => void;
   saveRows: (rows: Row[]) => void;
+  events: Payment[];
+  setEvents: (events: Payment[]) => void;
+  corrections: Correction[];
+  revise: (corrections: Correction[]) => void;
+  opposite: OppositeBalance[];
 }) {
   const { name, canonical } = useDemoNames();
   const demo = !!trip.scenario,
     rows = trip[direction],
     role = roles[direction === "owed" ? 0 : 1];
   const [step, setStep] = useState(0);
+  const sessionRef = useRef<HTMLFieldSetElement>(null);
   const [selected, select] = useState("");
   const [choice, choose] = useState<
     "correct" | "paid" | "issue" | "excluded" | "share" | "included"
@@ -237,7 +273,7 @@ function Session({
   function go(n: number) {
     setStep(n);
     requestAnimationFrame(() => {
-      document.querySelector("h1")?.focus({ preventScroll: true });
+      sessionRef.current?.querySelector("h1")?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     });
   }
@@ -245,12 +281,10 @@ function Session({
     [edit, setEdit] = useState<Row | undefined>(
       !demo && !rows.length ? blank : undefined,
     ),
-    [events, setEvents] = useState<Payment[]>([]),
     [adding, add] = useState(false),
     [friend, pick] = useState("Friend A"),
     [note, write] = useState(""),
     [epoch, bump] = useState(0),
-    [corrections, revise] = useState<Correction[]>([]),
     [err, error] = useState(""),
     [serial, inc] = useState(
       () =>
@@ -354,22 +388,14 @@ function Session({
       help(false);
       select(id);
       choose(undefined);
-      write(
-        !id &&
-          demo &&
-          trip.name === "Kasol" &&
-          direction === "owed" &&
-          rows.length === 3
-          ? example
-          : "",
-      );
+      write("");
       add(false);
       refresh();
     }
     go(id ? 4 : 1);
   }
   return (
-    <fieldset className={step === 0 && !edit && review ? "wide" : ""}>
+    <fieldset ref={sessionRef} className={step === 0 && !edit && review ? "wide" : ""}>
       <div className="line progress">
         {step > 0 ? (
           <button
@@ -455,7 +481,7 @@ function Session({
           </p>
         </section>
       )}
-      {step > 0 && step !== 4 && (
+      {step > 0 && step !== 4 && step !== 3 && (
         <div className="context">
           <div>
             <small>
@@ -491,20 +517,6 @@ function Session({
               aria-pressed={d === direction}
               onClick={() => {
                 if (d === direction) return;
-                if (
-                  (choice ||
-                    note ||
-                    adding ||
-                    events.length ||
-                    corrections.length ||
-                    open.length ||
-                    history.length ||
-                    edit) &&
-                  !confirm(
-                    "Switch direction? Discard this review, unsaved entries and local changes. Saved original balances stay.",
-                  )
-                )
-                  return;
                 changeDirection(d);
                 window.scrollTo(0, 0);
               }}
@@ -516,10 +528,10 @@ function Session({
         {!edit && (
           <div className="summary balance trip-balance">
             <div>
-              {direction === "owed" ? "You owe · recorded" : "Owed to you · recorded"}
-              <p className="total">{rows.length ? money(total) : "Not listed"}</p>
-              {review && !!(events.length || corrections.length) && (
-                <p>Local preview · {money(review.total)}</p>
+              {direction === "owed" ? "You owe" : "Owed to you"} · {review && review.total !== total ? "local preview" : "recorded"}
+              <p className="total">{rows.length ? money(review!.total) : "Not listed"}</p>
+              {review && review.total !== total && (
+                <p>Before adjustments · {money(total)}</p>
               )}
             </div>
             <DestinationPhoto trip={trip} className="balance-photo" />
@@ -740,14 +752,14 @@ function Session({
             <label key={value}>
               <input
                 type="radio"
-                name="choice"
+                name={"choice-" + direction}
                 checked={choice === value}
                 onChange={() => {
                   if (choice === value) return;
-                  if (choice && (adding || problem.trim() || (note.trim() && note !== example)) && !discardDraft()) return;
+                  if (choice && (adding || problem.trim() || note.trim()) && !discardDraft()) return;
                   // A different intent must never inherit another intent's
                   // unconfirmed note, payment form, proposed reduction or consent.
-                  if (choice || (note === example && value !== "issue" && value !== "included")) {
+                  if (choice) {
                     write("");
                   }
                   explain("");
@@ -1056,6 +1068,7 @@ function Session({
                     review={review}
                     events={events}
                     corrections={corrections}
+                    opposite={opposite}
                     friend={friend}
                     changeFriend={(next) => {
                       const matches = rows.filter((r) => r.friend === next);
@@ -1187,8 +1200,8 @@ function Session({
               {rows.length === 1
                 ? "Provisional balance"
                 : direction === "owed"
-                  ? "Group total you owe"
-                  : "Group total owed to you"}
+                  ? "Your total for this trip · You owe"
+                  : "Your total for this trip · Owed to you"}
               <p className="total">{money(review.total)}</p>
             </div>
           )}
@@ -1265,8 +1278,7 @@ function Session({
             )}
             {!mismatch &&
               !recordedConflict &&
-              note.trim() &&
-              note !== example && (
+              note.trim() && (
                 <p>
                   Check any unresolved details in your note. Notes alone don’t
                   change the balance.
@@ -1275,12 +1287,6 @@ function Session({
             {open.map((x, i) => (
               <p key={i}>{name(x)} · Unconfirmed</p>
             ))}
-            {demo && note === example && role === roles[0] && (
-              <p>
-                Sample note · Check the ₹500 cash allocation and final driver
-                charge separately.
-              </p>
-            )}
             {rows.map(
               (r) =>
                 r.ready !== "Agreed and current" && (

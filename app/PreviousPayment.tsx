@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   money,
+  earlierMatchingPayment,
   reviewChange,
   type ReviewChange,
   sensitive,
@@ -22,6 +23,7 @@ type Props = {
   review: ReturnType<typeof reconcile>;
   events: Payment[];
   corrections: Correction[];
+  opposite: { row: Row; remaining: number }[];
   changeFriend: (s: string) => void;
   save: (payment: Omit<Payment, "id">) => void;
   leave: (amount: number, reason: string, changes: ReviewChange[]) => void;
@@ -38,6 +40,7 @@ export default function PreviousPayment({
   review,
   events,
   corrections,
+  opposite,
   changeFriend,
   save,
   leave,
@@ -96,12 +99,15 @@ export default function PreviousPayment({
     trip,
     recipientsRows.length ? recipientsRows : matches,
   );
+  const previous = events.filter(e => e.friend === friend).sort((a,b) => Number(b.amount === amount) - Number(a.amount === amount));
+  const matching = amount && description.trim()
+    ? earlierMatchingPayment(previous, friend, amount, canonical(description)) : undefined;
+  const priorCorrections = corrections.filter(c => rows.some(r => r.id === c.id && r.friend === friend));
+  const priorRecords = rows.filter(r => r.friend === friend && r.recorded.trim());
+  const oppositeMatches = opposite.filter(x => x.row.friend === friend);
   const distinct =
-    events.some((e) => e.friend === friend) ||
-    corrections.some((c) =>
-      rows.some((r) => r.id === c.id && r.friend === friend),
-    ) ||
-    rows.some((r) => r.friend === friend && r.recorded);
+    previous.length > 0 ||
+    priorCorrections.length > 0 || priorRecords.length > 0;
   function problem(f: FormData) {
     if (!matches.length)
       return "Choose an existing person and expense. A payment to someone else cannot reduce this balance.";
@@ -120,6 +126,7 @@ export default function PreviousPayment({
       return "Check that the payment was received. The recorded amount stays unchanged until receipt is confirmed.";
     if (f.get("included") !== "yes")
       return "Check whether the payment is already counted. Only a payment left out of the recorded balance can reduce it.";
+    if (matching) return "Possible duplicate: this amount and description match an earlier payment. Rewording the same payment cannot reduce the balance again.";
     if (distinct && !f.has("distinct"))
       return "Confirm that this is a separate payment.";
     if (rest && !f.has("remainder"))
@@ -173,6 +180,13 @@ export default function PreviousPayment({
         </p>
       ) : (
         <>
+          {oppositeMatches.length > 0 && (
+            <aside className="opposite-balance" aria-label="Separate balance in the other direction">
+              <b>Separate balance · {outgoing ? displayName(friend) + " owes you" : "You owe " + displayName(friend)} {money(oppositeMatches.reduce((sum,x) => sum + x.remaining,0))}</b>
+              {oppositeMatches.map(({row,remaining}) => <p key={row.id}>{row.label} · {money(remaining)}{remaining !== row.amount && " local preview (recorded " + money(row.amount) + ")"}</p>)}
+              <p>Not deducted from this payment. Review {outgoing ? "Money owed to me" : "I owe money"} separately from the trip.</p>
+            </aside>
+          )}
           <div className="payment-fields">
             <label>
               {outgoing ? "How much did you pay?" : "How much did you receive?"}{" "}
@@ -284,7 +298,7 @@ export default function PreviousPayment({
           )}
           {amount > 0 && assigned > 0 && rest >= 0 && !invalid && !wrong &&
             (!ambiguous || timing === "time") && description.trim() &&
-            !sensitive(description) && (
+            !sensitive(description) && !matching && (
               <div className="payment-proposal" role="status">
                 <b>Proposed adjustment · not applied</b>
                 {fields.filter((f) => f.value > 0).map((f) => (
@@ -326,10 +340,24 @@ export default function PreviousPayment({
               </label>
             </div>
             {distinct && (
-              <label className="check distinct">
-                <input type="checkbox" name="distinct" />I checked this is a
-                separate payment.
-              </label>
+              <div className="duplicate-review" aria-label="Earlier payment and balance records">
+                <b>Check against earlier records</b>
+                {previous.map(e => (
+                  <article key={e.id} className={e === matching ? "matching-payment" : ""}>
+                    <div className="line"><strong>{money(e.amount)}</strong><small>{e === matching ? "Same payment description" : e.amount === amount ? "Same amount" : "Earlier payment"}</small></div>
+                    <p>{displayName(e.context)} · Already applied to this local preview</p>
+                    <p>{e.parts.map(p => (rows.find(r => r.id === p.id)?.label ?? "Expense") + " · " + money(p.amount)).join("; ")}</p>
+                  </article>
+                ))}
+                {priorCorrections.map(c => <p key={c.id}>Agreed correction · {rows.find(r => r.id === c.id)?.label} · {money(c.amount)}</p>)}
+                {priorRecords.map(r => <p key={r.id}>{r.label} · Recorded payment note: {displayName(r.recorded)}</p>)}
+                {matching ? <p className="caution">This looks like the same payment, even if the words were reordered. It cannot be applied again. Check your earlier entry or identify a genuinely different payment.</p> :
+                  <p>Check the original receipts before confirming a separate payment. Do not rename the same payment to count it again.</p>}
+                <label className="check distinct">
+                  <input type="checkbox" name="distinct" disabled={!!matching} />I checked this is a
+                  separate payment.
+                </label>
+              </div>
             )}
             {rest > 0 && (
               <label className="check">
@@ -354,7 +382,7 @@ export default function PreviousPayment({
           const f = new FormData(e.currentTarget.form!);
           const changes = amount && assigned && rest >= 0 && !invalid && !wrong &&
             (!ambiguous || timing === "time") && description.trim() &&
-            !sensitive(description) && f.get("included") !== "counted"
+            !sensitive(description) && !matching && f.get("included") !== "counted"
             ? fields.flatMap(({r, remaining, value}) => {
                 const c = reviewChange(r, remaining, value, "payment",
                   f.get("receipt") !== "yes" ? "awaiting" : "proposed",

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("offline fallback, two rounds, manual correction, undo and role", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/?evaluator=1");
   await p.getByRole("button", { name: "Kasol trip" }).click();
   await p
     .getByRole("button", { name: "Review balance across expenses" })
@@ -53,7 +53,6 @@ test("offline fallback, two rounds, manual correction, undo and role", async ({
   await expect(p.locator(".review")).toContainText("Unconfirmed");
   await p.getByText("Undo reduction").click();
   await expect(p.locator(".review .total")).toHaveText("₹7,000");
-  p.once("dialog", (d) => d.accept());
   await p.getByRole("button", { name: "Back" }).click();
   await p.getByRole("button", { name: "Back" }).click();
   await p.getByRole("button", { name: "Money owed to me" }).click();
@@ -67,7 +66,7 @@ test("offline fallback, two rounds, manual correction, undo and role", async ({
   await p.getByRole("radio", { name: /already received/ }).check();
   await p.getByRole("button", { name: "Continue" }).click();
 
-  await expect(p.getByLabel(/Did you receive/)).toHaveValue("Unknown");
+  await expect(p.locator(".active-session").getByLabel(/Did you receive/)).toHaveValue("Unknown");
 });
 test("ignore late response after note edit", async ({ page: p }) => {
   let finish!: () => void;
@@ -102,6 +101,7 @@ test("ignore late response after note edit", async ({ page: p }) => {
   await p.getByRole("radio", { name: /Something else/ }).check();
   await p.getByRole("button", { name: "Continue" }).click();
 
+  await p.getByLabel("What happened").fill("I paid Friend A for hotel");
   await p.getByLabel(/I agree to send/).check();
   const req = p.waitForRequest("**/api/analyze");
   await p.getByRole("button", { name: "Help me check this" }).click();

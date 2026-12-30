@@ -29,7 +29,7 @@ test("mocked correction is visible and leaves the recorded balance untouched", a
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/?evaluator=1");
   await page.getByRole("button", { name: "Kasol trip" }).click();
 
   for (const name of ["Transport", "Dinner"]) {

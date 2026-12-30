@@ -27,7 +27,7 @@ test("sample, manual review and fresh entry", async ({ page: p }, info) => {
   await p.getByRole("button", { name: "Continue" }).click();
   await expect(
     p.getByRole("button", { name: "Help me check this" }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await click("Review a payment");
   await p.getByLabel("Who did you pay?").selectOption("Friend A");
   await p.getByLabel("How much did you pay?").fill("2800");

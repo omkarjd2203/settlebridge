@@ -39,6 +39,13 @@ export default function Correction({
   const row = rows.find((r) => r.id === id),
     n = inputPaise(text);
   const valid = row && n > 0 && n <= row.amount;
+  const why = !row ? "Choose the affected expense." :
+    !reason ? "Choose a reason for the correction." :
+    guided && !item.trim() ? "Describe the item to be removed or corrected above." :
+    !text.trim() ? "Enter the exact agreed reduction to apply. If it is unknown, use View balance to leave this unresolved." :
+    !valid ? "Enter a positive amount no higher than the recorded outstanding balance." :
+    sensitive(item) || sensitive(reference) ? "Use anonymous details without payment identifiers." :
+    belongs !== "yes" ? "Confirm that this item was included in the expense before applying." : "";
   const form = (
     <>
       <p>
@@ -109,7 +116,7 @@ export default function Correction({
           </select>
         </label>
         <label>
-          Proposed reduction (₹, if known)
+          Proposed reduction (₹) · required to apply
           <input
             required
             inputMode="decimal"
@@ -190,6 +197,7 @@ export default function Correction({
             </label>
           </div>
         )}
+        {why && <p className="correction-requirement" role="status">{why}</p>}
         <button className="analyze" disabled={!valid || !canApply || !reason}>
           Apply agreed correction
         </button>

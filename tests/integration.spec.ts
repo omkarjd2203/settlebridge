@@ -148,6 +148,7 @@ test("A lunch note can be clarified locally but never overrides a trip mismatch"
 test("Evidence and export are separate from the consumer journey", async ({
   page,
 }) => {
+  await page.goto("/?evaluator=1");
   await hotel(page);
   await next(page, /not sure/);
   await page.getByLabel("What happened").fill("I paid Friend A for the hotel");

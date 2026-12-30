@@ -15,7 +15,6 @@ import {
 import Evaluator from "./Evaluator";
 import { useLiveMode } from "./AnalysisMode";
 import { useDemoNames } from "./DemoNames";
-import { example } from "../lib/ledger";
 import { Sparkles } from "lucide-react";
 type Input = Omit<Snapshot, "answers" | "consent">;
 type Run = {
@@ -215,7 +214,7 @@ export default function Blockers({
                   ? name("I paid Friend A separately…")
                   : name("Friend A paid me separately…")
               }
-              value={enabled && input.note === example ? name(example.replace("sent A ", "sent Friend A ").replace("gave B ", "gave Friend B ")) : input.note}
+              value={input.note}
               onChange={(e) => {
                 reset();
                 write(e.target.value);

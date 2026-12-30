@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 test("Keyboard payment review, selected zero balance, export, undo and reset", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?evaluator=1");
   await page.getByRole("button", { name: "Review my own trip" }).click();
   await page.getByLabel("Trip name").fill("Weekend");
   await page.keyboard.press("Tab");

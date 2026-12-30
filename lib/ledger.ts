@@ -56,6 +56,27 @@ const event = z.strictObject({
 });
 export type Row = z.infer<typeof row>;
 export type Payment = z.infer<typeof event>;
+// Descriptions identify a payment only within a recipient and amount. Formatting
+// and reordered words must not create a new payment identity.
+export function paymentDescriptionKey(text: string) {
+  const normalized = text.normalize("NFKC").toLowerCase();
+  const words = normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const filler = new Set(["i", "we", "on", "via", "by", "through", "paid", "sent", "received", "payment", "the", "a"]);
+  const meaningful = words.filter(word => !filler.has(word));
+  return (meaningful.length ? meaningful : words).sort().join(" ");
+}
+export function samePaymentDescription(a: string, b: string) {
+  const compact = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const key = paymentDescriptionKey(a);
+  return compact(a) === compact(b) || (!!key && key === paymentDescriptionKey(b));
+}
+export function earlierMatchingPayment(
+  events: Payment[], friend: string, amount: number, context: string,
+) {
+  return events.find(e => e.friend === friend && e.amount === amount &&
+    samePaymentDescription(e.context, context));
+}
+
 
 export const correction = z.strictObject({
   id,
@@ -71,8 +92,8 @@ export function reconcile(
   corrections: Correction[] = [],
 ) {
   const remaining = new Map(rows.map((r) => [r.id, r.amount]));
-  const used = new Set<string>(),
-    seen = new Set<string>();
+  const used = new Set<string>();
+  const prior: Payment[] = [];
   if (
     !z.array(row).min(1).max(10).safeParse(rows).success ||
     remaining.size !== rows.length
@@ -99,20 +120,16 @@ export function reconcile(
     if (!event.safeParse(e).success || used.has(e.id))
       throw Error("Check payment details and confirmations.");
     used.add(e.id);
-    const key = e.friend + "-" + e.amount;
-    const desc = key + "-" + e.context.toLowerCase().replace(/\s/g, "");
+    if (earlierMatchingPayment(prior, e.friend, e.amount, e.context))
+      throw Error("Possible duplicate. An earlier payment has the same amount and description. Rewording is not a separate payment.");
     if (
-      seen.has(desc) ||
-      ((seen.has(key) ||
+      (prior.some(p => p.friend === e.friend && p.amount === e.amount) ||
         e.parts.some((p) => revised.has(p.id)) ||
         rows.some((r) => r.friend === e.friend && r.recorded.trim())) &&
-        !e.distinct)
+      !e.distinct
     )
-      throw Error(
-        "Possible duplicate. Check existing records and identify a separate payment.",
-      );
-    seen.add(key);
-    seen.add(desc);
+      throw Error("Possible duplicate. Check existing records and identify a separate payment.");
+    prior.push(e);
     let left = e.amount;
     const targets = new Set();
     for (const p of e.parts) {
