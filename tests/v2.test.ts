@@ -386,3 +386,55 @@ test("context overrides clean, explicit payment help and recorded history", () =
     0,
   );
 });
+
+test("local rule checks on Indian group idioms keep the balance unchanged", () => {
+  const cases = [
+    ["Cab ya train ka split? Pata nahi", "allocation unclear"],
+    ["Train T2 ka advance diya", "prior contribution"],
+    ["Friend B ko 150.50 bhej diya T1", "reported payment"],
+    ["Dinner D1 nahi khaya", "exclusion"],
+    ["Cab split galat", "agreement unclear"],
+    ["Cab fare pending", "finalization unknown"],
+  ] as const;
+  const rows = [...sample, {...sample[1], id: "T2", label: "Train", amount: 12345}];
+  const before = reconcile(rows, []).total;
+  for (const [note, issue] of cases) {
+    const a = fallback({...v, rows, note});
+    assert.ok(a.facts.some(f => f.issue === issue), note);
+    assert.equal(a.candidates.length, 0);
+    assert.equal(reconcile(rows, []).total, before);
+  }
+});
+
+test("local review metadata cannot change amounts or pass into the API", async () => {
+  const {reviewChange, reviewStateLabel} = await import("../lib/ledger");
+  const r = {...sample[0], amount: 33333};
+  const at = "2026-12-30T09:00:00.000Z";
+  for (const state of ["proposed", "awaiting", "confirmed"] as const) {
+    const c = reviewChange(r, 33333, 11111, "correction", state, at, "Train advance")!;
+    assert.equal(c.original, 33333);
+    assert.equal(c.delta, 11111);
+    assert.equal(c.after, 22222);
+    assert.ok(reviewStateLabel[c.state]);
+    assert.equal(reconcile([r], []).total, 33333);
+    assert.equal(snapshot.safeParse({...v, rows:[r], corrections:[c]}).success, false);
+  }
+  for (const delta of [0, -1, 0.1, 33334]) assert.equal(reviewChange(r, 33333, delta, "payment", "proposed", at), undefined);
+  assert.equal(reviewChange(r, 33333, 11111, "payment", "awaiting", at, "private@upi"), undefined);
+  assert.equal(reviewChange(r, 33333, 11111, "payment", "awaiting", "not a date"), undefined);
+});
+
+test("three unequal paise shares and mixed corrections preserve every paise", () => {
+  const rows = [
+    {...sample[0], amount: 33334},
+    {...sample[1], amount: 33333},
+    {...sample[2], amount: 33333},
+  ];
+  const p = {...payment, amount: 33333, parts: [{id: "H1", amount: 33333}]};
+  const c: Correction = { id: "T1", reason: "Prior contribution", amount: 1, agreed: true, excluded: true };
+  assert.equal(reconcile(rows, []).total, 100000);
+  assert.deepEqual(reconcile(rows,[p],[c]).lines.map(l => l.remaining), [1,33332,33333]);
+  assert.equal(reconcile(rows,[p],[c]).total, 66666);
+  assert.throws(() => reconcile(rows, [{...p, amount: 33334.5}]));
+  assert.throws(() => reconcile(rows, [{...p, amount: 33335, parts:[{id:"H1",amount:33335}]}]));
+});

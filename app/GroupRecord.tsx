@@ -1,13 +1,14 @@
-﻿import { money } from "../lib/ledger";
+import { money } from "../lib/ledger";
 import type { GroupRecord } from "./trips";
+import { useDemoNames, PersonAvatar } from "./DemoNames";
 
 export default function GroupStatus({ record }: { record?: GroupRecord }) {
+  const { name } = useDemoNames();
   if (!record)
     return (
       <div className="group-status">
-        <p>Original expense total · Unknown</p>
-        <p>Original payer · Unknown</p>
-        <p>Participant shares, payment status and progress · Unknown</p>
+        <p><b>Group breakdown unavailable</b></p>
+        <p>Only the recorded balance is available. Original payer, full shares and group progress weren’t provided.</p>
       </div>
     );
   const { payer, shares } = record;
@@ -20,7 +21,7 @@ export default function GroupStatus({ record }: { record?: GroupRecord }) {
         <b>Original expense total</b>
         <strong>{money(shares.reduce((sum, s) => sum + s.amount, 0))}</strong>
       </div>
-      <p>Paid originally by {payer}</p>
+      <p>Paid originally by {name(payer)}</p>
       <div className="line">
         <b>
           {covered} of {shares.length} shares covered
@@ -34,7 +35,7 @@ export default function GroupStatus({ record }: { record?: GroupRecord }) {
       />
       {shares.map((s) => (
         <div className="share-row" key={s.person}>
-          <b>{s.person}</b>
+          <b className="share-person"><PersonAvatar person={s.person}/>{name(s.person)}</b>
           <span>{s.status}</span>
           <strong>{money(s.amount)}</strong>
         </div>

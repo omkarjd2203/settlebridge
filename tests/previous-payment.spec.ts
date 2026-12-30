@@ -1,4 +1,4 @@
-﻿import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name }).click();
@@ -36,14 +36,14 @@ test("Kasol original shares, payer, progress and version-free branding", async (
   await click(p, "View Accommodation");
   await expect(p.locator(".group-status")).toContainText("₹18,000");
   await expect(p.locator(".group-status")).toContainText(
-    "Paid originally by Friend A",
+    "Paid originally by Aarav",
   );
   const rows = p.locator(".share-row");
   await expect(rows).toHaveCount(4);
   for (const [i, label] of [
-    "Friend A",
-    "Friend B",
-    "Friend C",
+    "Aarav",
+    "Meera",
+    "Rohan",
     "You",
   ].entries()) {
     await expect(rows.nth(i)).toContainText(label);
@@ -67,9 +67,9 @@ test("Custom records do not fabricate group progress", async ({ page: p }) => {
   await click(p, "Save balance");
   await click(p, "View Accommodation");
   await expect(p.locator(".group-status")).toContainText(
-    "Original payer · Unknown",
+    "Group breakdown unavailable",
   );
-  await expect(p.locator(".group-status")).toContainText("progress · Unknown");
+  await expect(p.locator(".group-status")).toContainText("group progress weren’t provided");
   await expect(p.getByRole("progressbar")).toHaveCount(0);
 });
 test("Payment during lunch is timing, with a reviewed proposal and unchanged group history", async ({
@@ -78,7 +78,7 @@ test("Payment during lunch is timing, with a reviewed proposal and unchanged gro
   await start(p);
   await details(p);
   await expect(person(p)).toHaveValue("Friend A");
-  await expect(p.getByLabel(/Accommodation.*Friend A.*still owed/)).toHaveValue(
+  await expect(p.getByLabel(/Accommodation.*Aarav.*still owed/)).toHaveValue(
     "4000",
   );
   await expect(p.getByLabel(/Does lunch/)).toHaveCount(0);
@@ -212,7 +212,7 @@ test("Changing recipient changes the obligation, never the opposite direction", 
 }) => {
   await start(p, "Goa", "Hotel");
   await person(p).selectOption("Friend C");
-  await expect(p.locator(".context")).toContainText("Cab · Friend C");
+  await expect(p.locator(".context")).toContainText("Cab · Rohan");
   await details(p, "100", "Monday cash");
   await confirmFacts(p);
   await apply(p);

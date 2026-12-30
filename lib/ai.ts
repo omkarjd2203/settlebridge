@@ -622,6 +622,22 @@ export function fallback(v: Snapshot): Analysis {
   return check(a, v);
 }
 
+// A local rule check never creates candidates or changes balances. If a
+// heuristic cannot produce a validated response, abstain rather than fail.
+export function safeFallback(v: Snapshot): Analysis {
+  try { return fallback(v); }
+  catch { return { version: "2.0", status: "abstain", facts: [], questions: [], candidates: [] }; }
+}
+export function fallbackCopy(reason: string) {
+  const basic = "Basic local rules only. Confirm the details yourself. No GPay or bank sync.";
+  if (reason === "disabled_or_missing_key" || reason === "private_only")
+    return "Live AI is off for this session. " + basic;
+  if (reason === "answer_limit" || reason === "cooldown")
+    return "Further live checks are limited. " + basic;
+  if (reason === "local_request_failed")
+    return "The analysis server did not respond. " + basic;
+  return "No validated live AI result was used. " + basic;
+}
 export const reasonCode = z.enum([
   "clean",
   "funds",

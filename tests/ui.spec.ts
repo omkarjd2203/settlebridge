@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 test("Keyboard payment review, selected zero balance, export, undo and reset", async ({
@@ -19,7 +19,7 @@ test("Keyboard payment review, selected zero balance, export, undo and reset", a
   await page.getByLabel("Expense", { exact: true }).fill("Train");
   await page.getByLabel("Amount still owed").fill("200.25");
   await button("Save balance").click();
-  await page.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await page.getByRole("button", { name: /^View .* with / }).click();
   await page.getByRole("button", { name: "Review balance" }).click();
 
   await page.getByRole("radio", { name: /Something else/ }).check();

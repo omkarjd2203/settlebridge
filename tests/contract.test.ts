@@ -263,3 +263,53 @@ test("mock route replays stored failure and distinguishes semantic rejection, co
     delete process.env.GROQ_MODEL;
   }
 });
+
+test("exact INR boundary, malformed grouping, sub-paise and mixed amounts", () => {
+  for (const [value, expected] of [
+    ["₹9,999,999.99", 999999999],
+    ["₹99,99,999.99", 999999999],
+    ["₹333.34", 33334],
+    ["₹333.33", 33333],
+    ["0.01k", 1000],
+    ["₹333.335", 0],
+    ["₹1,00,00,000", 0],
+    ["₹2,80.50", 0],
+    ["₹1,000 and ₹500", 0],
+  ] as const) assert.equal(amountOf(value), expected, value);
+  const note = "I sent Friend A ₹2,800 for H1 and ₹500 for T1";
+  assert.throws(() => check(fixture(note), {...v, rows:sample, note}));
+});
+test("public and disabled API never call the provider and return honest local results", async () => {
+  const {fallbackCopy, safeFallback} = await import("../lib/ai");
+  const before = {...process.env};
+  const fn = global.fetch;
+  let calls = 0;
+  const send = (url: string) => POST(new Request(url, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(v)
+  }));
+  try {
+    global.fetch = async () => { calls++; throw Error("network not permitted"); };
+    process.env.AI_LIVE_ENABLED = "false";
+    const disabled = envelope.parse(await (await send("http://localhost/api/analyze")).json());
+    assert.equal(disabled.reason, "disabled_or_missing_key");
+    assert.equal(disabled.model, null);
+    assert.match(fallbackCopy(disabled.reason), /Live AI is off/);
+    process.env.AI_LIVE_ENABLED = "true";
+    process.env.GROQ_API_KEY = "offline-double";
+    process.env.VERCEL = "1";
+    const hosted = envelope.parse(await (await send("https://example.test/api/analyze")).json());
+    assert.equal(hosted.reason, "private_only");
+    assert.equal(hosted.model, null);
+    assert.equal(calls, 0);
+    assert.deepEqual(hosted.analysis, safeFallback(v));
+    assert.match(fallbackCopy("local_request_failed"), /server did not respond/);
+    assert.match(fallbackCopy("evidence"), /No validated live AI result/);
+    assert.equal(reconcile(v.rows, v.events).total, 450000);
+  } finally {
+    global.fetch = fn;
+    for (const key of ["AI_LIVE_ENABLED", "GROQ_API_KEY", "VERCEL"]) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+  }
+});

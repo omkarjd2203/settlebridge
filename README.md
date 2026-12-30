@@ -14,4 +14,13 @@ Use Node.js 24.x and npm. Run npm ci, npm run lint, npm run typecheck, npm test,
 ## Deployment
 Import the private repository on Vercel as Next.js; select Node.js 24.x, root directory ./, build npm run build. Set server environment AI_LIVE_ENABLED=false and do not configure any Groq key. Do not add analytics or collecting participant data by default. Test the deployed link signed out using synthetic input before inviting participants. Actual participant research, live inference and seven-day impact validation remain distinct tasks.
 
-This source snapshot matches the independent audited code (previously 180/180 automated tests and 132/132 additional finite journey checks); the published service has not yet been deployed or tested.
+This source snapshot matches the independent audited code (previously 180/180 automated tests and 132/132 additional finite journey checks); that original release was subsequently deployed. This feedback update is not yet deployed.
+
+## Feedback-driven refinement (local source update)
+- Distinguish the original recorded outstanding, proposed adjustment, awaiting friend confirmation, and user-confirmed local preview.
+- Show a session-only review history with the recorded amount, amount before the change, reduction, resulting/proposed balance, local review time and anonymous note. This is neither a bank ledger nor a shared confirmation service. Unknown/missing agreements do not change the math.
+- Public note-check consent and status disclose rule-based assistance; browser requests are bounded and safely fall back to local rules. Private development can still use the separately gated Groq path. No live provider requests were made for this update.
+- Added mixed INR input/paise precision tests and selected English/Hinglish idiom tests. Phrase recognition remains heuristic and never authorizes a deduction.
+
+## Contextual visual refinement
+Demo trips now use real destination photographs (with license and source credits), fictional Indian participant names, an original SettleBridge mark, and specific questions for unclear sample balances. The app remains an independent simulation, visibly separate from Google Pay; no actual GPay sync or transaction is implied. See [visual refinement notes and image credits](docs/VISUAL_REFINEMENT.md).

@@ -1,4 +1,4 @@
-﻿import { sample, row, type Row } from "../lib/ledger";
+import { sample, row, type Row } from "../lib/ledger";
 
 export type GroupRecord = {
   expense: Row;
@@ -157,4 +157,31 @@ export function outsideScope(text: string, trip: string, rows: Row[]) {
       group.some((x) => new RegExp("\\b" + x + "\\b").test(words)) &&
       !rows.some((r) => group.some((x) => r.label.toLowerCase().includes(x))),
   );
+}
+
+// Fixture-authored questions only. Never attach a reason to edited/custom rows.
+const demoQuestions: Record<string, Record<string,string>> = {
+  Kasol: {
+    H1: "Was a separate hotel payment already counted in the recorded balance? Check the receipt and allocation.",
+    T1: "Has the final driver charge been included in the transport share?",
+    D1: "Was the reported cash payment for dinner or transport? Confirm the allocation.",
+  },
+  Goa: {
+    D1: "Does your dinner share include items you didn't participate in?",
+    C1: "Check the final cab fare and how it was split.",
+  },
+  Alibaug: {
+    H1: "A hotel advance may have been paid separately. Check whether it was received and already counted.",
+    D1: "Has the dinner share been agreed, or were some items excluded?",
+  },
+};
+export function recordedQuestion(trip: Trip, expense: Row) {
+  if (expense.ready === "Agreed and current") return "";
+  const fixture = trips.find(t => t.name === trip.name);
+  if (trip.scenario && fixture && [...fixture.owed, ...fixture.incoming].includes(expense)) {
+    const question = demoQuestions[trip.name]?.[expense.id];
+    if (question) return question;
+  }
+  if (expense.ready === "Funds unavailable") return "Funds are temporarily unavailable. Review the recorded amount when ready.";
+  return "No specific issue was recorded. Check the share and any previous payments before making a change.";
 }

@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { check, blockers, output, inclusionChanges } from "../lib/ai";
 import { snapshot } from "../lib/ledger";
 import captured from "../docs/V2_GROQ_1.json";
@@ -37,7 +37,7 @@ test("mocked correction is visible and leaves the recorded balance untouched", a
     await page.getByRole("button", { name: "Remove balance" }).click();
   }
 
-  await page.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await page.getByRole("button", { name: /^View .* with / }).click();
   await page.getByRole("button", { name: "Review balance" }).click();
   await page.getByRole("radio", { name: /Something else/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();

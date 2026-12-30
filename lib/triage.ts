@@ -1,4 +1,4 @@
-﻿import type { Snapshot } from "./ledger";
+import type { Snapshot } from "./ledger";
 export function gate(
   v: Pick<Snapshot, "rows" | "note" | "mode" | "concern" | "answers">,
 ) {
@@ -52,15 +52,16 @@ export const prompts = {
 export type Issue = keyof typeof prompts;
 export const signals: [Issue, RegExp][] = [
   ["possible duplicate", /already|counted|duplicate|included/i],
-  ["exclusion", /exclude|skip|didn.t (?:eat|join|have)|left out|wasn.t there/i],
-  ["prior contribution", /upfront|contribut|advance/i],
-  ["allocation unclear", /which|unclear|unknown|taxi or|not sure/i],
+  ["exclusion", /exclude|skip|didn.t (?:eat|join|have|take)|left out|wasn.t there|nahi (?:khaya|gaya|aaya|liya)|not part of/i],
+  ["prior contribution", /upfront|contribut|advance|\bdeposit\b/i],
+  ["allocation unclear", /which|unclear|unknown|(?:taxi|cab|train)\s+(?:or|ya)\b|not sure|pata nahi|kaunsa|kis expense/i],
   [
     "finalization unknown",
     /final charge|final driver|(?:charge|bill|fare|cost) (?:is )?pending/i,
   ],
+  ["agreement unclear", /\b(?:wrong split|split (?:wrong|galat|incorrect)|share (?:wrong|galat|incorrect)|hisab galat|hisaab galat)\b/i],
   ["refund", /refund/i],
   ["planned payment", /\bwill\b|tomorrow|plan/i],
   ["funds or timing", /no funds|funds unavailable/i],
-  ["reported payment", /\b(sent|paid|gave|received|transferred|cash|bheja)\b/i],
+  ["reported payment", /\b(sent|paid|gave|received|transferred|cash|bheja|bhej diya|de diya|mila|upi kiya)\b/i],
 ];

@@ -1,4 +1,4 @@
-﻿import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
@@ -59,7 +59,7 @@ test("Tracker hands the original expense to SettleBridge and returns to it", asy
   await readable(page);
   await expect(page.getByText("Simulation", { exact: true })).toBeVisible();
   await hotel(page);
-  await expect(page.locator(".context")).toContainText("Hotel · Friend A");
+  await expect(page.locator(".context")).toContainText("Hotel · Aarav");
   await expect(page.locator(".context")).toContainText("Agreed and current");
   await expect(page.locator(".context")).toContainText("₹4,500");
   await readable(page);

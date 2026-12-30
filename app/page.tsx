@@ -4,12 +4,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronRight,
-  ClipboardCheck,
-  HandCoins,
   RotateCcw,
   Plus,
   Info,
-  MapPinned,
   Trash2,
   Download,
 } from "lucide-react";
@@ -19,12 +16,16 @@ import {
   type Correction,
   money,
   reconcile,
+  reviewChange,
+  type ReviewChange,
   row,
   type Row,
   type Payment,
   type Snapshot,
 } from "../lib/ledger";
-import { trips, type Trip, outsideScope, outsideReference } from "./trips";
+import { trips, type Trip, outsideScope, outsideReference, recordedQuestion } from "./trips";
+import { DemoNames, useDemoNames, PersonAvatar } from "./DemoNames";
+import { DestinationPhoto, PhotoCredits } from "./Destination";
 import { inputPaise } from "./amountInput";
 import { gate } from "../lib/triage";
 import GroupStatus from "./GroupRecord";
@@ -32,6 +33,7 @@ import PreviousPayment from "./PreviousPayment";
 import Evaluator from "./Evaluator";
 import Blockers from "./Blockers";
 import CorrectionForm from "./Correction";
+import ReviewHistory from "./ReviewHistory";
 const paths = ["Before I settle", "Reconcile a payment already made"] as const;
 const tasks = ["Review a balance", "Check a past payment"];
 const roles = ["I owe money", "I am reviewing money owed to me"] as const;
@@ -74,15 +76,7 @@ export default function Home() {
     <main>
       <header>
         <strong>
-          <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-            <rect width="36" height="36" rx="12" fill="#125bd6" />
-            <path
-              d="M7 25V12q11 18 22 0v13M6 23h24"
-              fill="none"
-              stroke="white"
-              strokeWidth="2.6"
-            />
-          </svg>
+          <span className="bridge-mark" aria-hidden="true"><i/><i/><i/></span>
           SettleBridge <span>Simulation</span>
         </strong>
 
@@ -94,6 +88,7 @@ export default function Home() {
         )}
       </header>
       {trip ? (
+        <DemoNames enabled={!!trip.scenario}>
         <Session
           key={JSON.stringify([trip.name, direction])}
           trip={trip}
@@ -103,6 +98,7 @@ export default function Home() {
           changeDirection={switchTo}
           saveRows={(rows) => setTrip({ ...trip, [direction]: rows })}
         />
+        </DemoNames>
       ) : own ? (
         <section className="own">
           <button
@@ -156,15 +152,16 @@ export default function Home() {
         </section>
       ) : (
         <>
-          <h1>Shared expense tracker</h1>
-          <p>Open a group to see its expenses. No account data was imported.</p>
+          <div className="home-heading">
+            <h1>Shared expense tracker</h1>
+            <p>Choose a trip to review balances and resolve unclear expenses.</p>
+          </div>
           <h2 className="demo-title">
             Demo trips <small>Synthetic data · No live AI run</small>
           </h2>
           <div className="trips">
             {trips.map((t, i) => {
               const all = [...t.owed, ...t.incoming];
-              const Icon = [MapPinned, HandCoins, ClipboardCheck, MapPinned][i];
               return (
                 <button
                   key={t.name}
@@ -173,25 +170,19 @@ export default function Home() {
                     enter(t, i === 0 || i === 3 ? paths[1] : paths[0])
                   }
                 >
-                  <i>
-                    <Icon />
-                  </i>
-                  <span>
-                    <b>{t.name} trip</b>
-                    <span>
-                      {t.groupRecords?.length === 1
-                        ? t.groupRecords[0].shares.length + " members · "
-                        : ""}
-                      {all.length} recorded{" "}
-                      {all.length === 1 ? "expense" : "expenses"}
+                  <DestinationPhoto trip={t} />
+                  <span className="trip-card-content">
+                    <span className="trip-title"><b>{t.name} trip</b><ChevronRight size={19}/></span>
+                    <span className="trip-meta">
+                      {t.groupRecords?.length === 1 ? t.groupRecords[0].shares.length + " members · " : ""}
+                      {all.length} recorded {all.length === 1 ? "expense" : "expenses"}
                     </span>
-                    <span>{t.scenario}</span>
+                    <span className="trip-scenario">{t.scenario}</span>
                     <span className="dues">
-                      You owe <strong>{totalFor(t.owed)}</strong> Owed to you{" "}
-                      <strong>{totalFor(t.incoming)}</strong>
+                      <span>You owe <strong>{totalFor(t.owed)}</strong></span>
+                      <span>Owed to you <strong>{totalFor(t.incoming)}</strong></span>
                     </span>
                   </span>
-                  <ChevronRight />
                 </button>
               );
             })}
@@ -204,7 +195,8 @@ export default function Home() {
       )}
       <footer>
         Independent student research prototype · No money moves or external
-        records change. Session only.
+        records change. Session only. Not affiliated with Google Pay.
+        {!trip && <PhotoCredits />}
       </footer>
     </main>
   );
@@ -225,6 +217,7 @@ function Session({
   changeDirection: (d: Direction) => void;
   saveRows: (rows: Row[]) => void;
 }) {
+  const { name, canonical } = useDemoNames();
   const demo = !!trip.scenario,
     rows = trip[direction],
     role = roles[direction === "owed" ? 0 : 1];
@@ -270,18 +263,30 @@ function Session({
         ),
     ),
     [open, setOpen] = useState<string[]>([]);
+  const [history, setHistory] = useState<ReviewChange[]>([]);
+  const [draftChange, setDraftChange] = useState<ReviewChange>();
+  function remember(changes: ReviewChange[]) {
+    setHistory(old => [...old.filter(c => !changes.some(n =>
+      c.state !== "confirmed" && c.kind === n.kind && c.rowId === n.rowId &&
+      (n.state !== "confirmed" || n.kind === "correction" || (c.delta === n.delta && c.note === n.note)))), ...changes]);
+  }
+  function removeChange(c: ReviewChange) {
+    setHistory(old => old.filter(x => x !== c));
+    if (draftChange?.rowId === c.rowId && draftChange.kind === c.kind) setDraftChange(undefined);
+  }
   const review = rows.length ? reconcile(rows, events, corrections) : undefined;
   const total = rows.length ? reconcile(rows, []).total : 0;
   const [foreignAnswer, flagAnswer] = useState(false);
   function refresh() {
     propose("");
+    setDraftChange(undefined);
     flagAnswer(false);
     bump((x) => x + 1);
     error("");
   }
   function changeRows(next: Row[]) {
     if (
-      (events.length || corrections.length || open.length) &&
+      (events.length || corrections.length || open.length || history.length) &&
       !confirm(
         "Changing records clears corrections, open items and confirmations. Continue?",
       )
@@ -289,6 +294,7 @@ function Session({
       return;
     setEvents([]);
     revise([]);
+    setHistory([]);
     setOpen([]);
     explain("");
     help(false);
@@ -303,7 +309,7 @@ function Session({
     inc(serial + 1);
   }
   const paying = adding && choice === "paid";
-  const concern = !!open.length || !!events.length || !!corrections.length;
+  const concern = !!open.length || !!events.length || !!corrections.length || history.some(c => c.state !== "confirmed");
   const decision = gate({ mode, rows: scope, note, concern, answers: [] });
   const warning = err && <p role="alert">{err}</p>;
   const guided = choice === "excluded" || choice === "share";
@@ -315,17 +321,17 @@ function Session({
   // A meal can be part of a hotel bill. Ask about inclusion locally.
   // Keep the full mismatch check for payment entry and AI requests.
   const checkItem = (text: string) =>
-    outsideScope(text.replace(/\blunch\b/gi, ""), trip.name, scope);
+    outsideScope(canonical(text).replace(/\blunch\b/gi, ""), trip.name, scope);
   // A component of a selected bill may be any item, not just lunch.
   // Still block foreign trips, people and obligation IDs. Inclusion and agreement
   // must be explicitly confirmed before any correction is applied.
-  const itemConflict = guided && outsideReference(problem, trip.name, scope);
+  const itemConflict = guided && outsideReference(canonical(problem), trip.name, scope);
   const conflict = foreignAnswer || checkItem(note);
-  const mismatch = conflict || outsideScope(note, trip.name, scope);
+  const mismatch = conflict || outsideScope(canonical(note), trip.name, scope);
   const clarifyLunch = lunch && !conflict && mismatch;
 
   const recordedConflict = scope.some((r) =>
-    outsideScope(r.recorded, trip.name, scope),
+    outsideScope(canonical(r.recorded), trip.name, scope),
   );
   const changed = current
     ? review?.lines.some((l) => l.id === selected && l.remaining !== l.recorded)
@@ -404,37 +410,36 @@ function Session({
       </h1>
       {step === 4 && current && line && (
         <section className="detail">
-          <small>
-            {direction === "owed"
-              ? "Your recorded outstanding"
-              : "Recorded amount owed to you"}
-          </small>
-          <p className="total">{money(current.amount)}</p>
-          <h2>
-            {direction === "owed"
-              ? "You owe " + current.friend
-              : current.friend + " owes you"}
-          </h2>
-          <p>
-            {current.ready === "Unknown"
-              ? "Share agreement unknown"
-              : current.ready}
-            {current.date && " · " + current.date}
-          </p>
-          {current.recorded && <p>Already counted · {current.recorded}</p>}
+          <div className="detail-heading">
+            <div>
+              <small>{direction === "owed" ? "Your recorded outstanding" : "Recorded amount owed to you"}</small>
+              <p className="total">{money(current.amount)}</p>
+              <h2 className="person-heading"><PersonAvatar person={current.friend}/>{direction === "owed" ? "You owe " + name(current.friend) : name(current.friend) + " owes you"}</h2>
+              <p className="recorded-date">{current.date && new Date(current.date + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"})}</p>
+            </div>
+            <DestinationPhoto trip={trip} className="detail-photo" />
+          </div>
+          {current.ready === "Agreed and current"
+            ? <p className="status-agreed">Recorded share agreed</p>
+            : <div className="clarification-card">
+                <b>{current.ready === "Funds unavailable" ? "Funds unavailable" : "Needs clarification"}</b>
+                <p>{recordedQuestion(trip, current)}</p>
+              </div>}
+          {current.recorded && <p>Already counted · {name(current.recorded)}</p>}
           {line.remaining !== line.recorded && (
             <div className="local-result">
-              <span>Your local preview · not the original record</span>
+              <span>Agreed · local preview (not the original record)</span>
               <strong>{money(line.remaining)} remaining</strong>
             </div>
           )}
           <div className="detail-action">
-            <p>Already paid separately or unsure about the share?</p>
+            <p>{current.ready === "Agreed and current" ? (direction === "owed" ? "Already paid separately or unsure about your share?" : "Already received a payment separately or unsure about their share?") : "Review the issue without changing the recorded balance."}</p>
             <button className="primary" onClick={() => go(1)}>
               Review balance <ArrowRight />
             </button>
           </div>
           <GroupStatus record={record} />
+          <ReviewHistory rows={[current]} changes={history} remove={removeChange} />
           <div className="directions-total">
             <span>
               Trip · You owe <b>{totalFor(trip.owed)}</b>
@@ -459,7 +464,7 @@ function Session({
             </small>
             <b>
               {current
-                ? current.label + " · " + current.friend
+                ? current.label + " · " + name(current.friend)
                 : "All expenses"}
             </b>
             <p>
@@ -471,7 +476,7 @@ function Session({
                 {current.ready === "Unknown"
                   ? "Share agreement unknown"
                   : current.ready}
-                {current.recorded && " · Counted: " + current.recorded}
+                {current.recorded && " · Counted: " + name(current.recorded)}
               </p>
             )}
           </div>
@@ -493,6 +498,7 @@ function Session({
                     events.length ||
                     corrections.length ||
                     open.length ||
+                    history.length ||
                     edit) &&
                   !confirm(
                     "Switch direction? Discard this review, unsaved entries and local changes. Saved original balances stay.",
@@ -508,19 +514,20 @@ function Session({
           ))}
         </div>
         {!edit && (
-          <div className="summary balance">
+          <div className="summary balance trip-balance">
             <div>
-              Recorded outstanding
+              {direction === "owed" ? "You owe · recorded" : "Owed to you · recorded"}
               <p className="total">{rows.length ? money(total) : "Not listed"}</p>
               {review && !!(events.length || corrections.length) && (
                 <p>Local preview · {money(review.total)}</p>
               )}
             </div>
+            <DestinationPhoto trip={trip} className="balance-photo" />
           </div>
         )}
         {!edit && review && rows.length > 1 && (
           <div className="group-review">
-            <p>Already paid separately or unsure about your share?</p>
+            <p>{direction === "owed" ? "Already paid separately or unsure about your share?" : "Already received a payment separately or unsure about their share?"}</p>
             <button className="next" onClick={() => begin("")}>
               Review balance across expenses <ArrowRight />
             </button>
@@ -548,21 +555,16 @@ function Session({
                     <b>{r.label}</b>
                     <strong>{money(r.amount)}</strong>
                   </div>
-                  <p>
-                    {r.friend}
-                    {r.date && " · " + r.date}
-                  </p>
-                  <p
-                    className={
-                      r.ready === "Agreed and current" ? "confirmed" : ""
-                    }
-                  >
-                    {r.ready === "Unknown"
-                      ? "Status unknown"
-                      : r.ready === "Agreed and current"
-                        ? "Agreed amount"
-                        : r.ready}
-                  </p>
+                  <div className="expense-person"><PersonAvatar person={r.friend}/><span>{name(r.friend)}{r.date && " · " + new Date(r.date + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"})}</span></div>
+                  {r.ready === "Agreed and current" ? <p className="status-agreed confirmed">Agreed amount</p> :
+                    <div className="expense-question">
+                      <b>{r.ready === "Funds unavailable" ? "Funds unavailable" : "Needs clarification"}</b>
+                      <p>{recordedQuestion(trip, r)}</p>
+                    </div>}
+                  {history.some(c => c.rowId === r.id && c.state !== "confirmed") && (
+                    <p className="pending-label">{history.some(c => c.rowId === r.id && c.state === "awaiting")
+                      ? "Awaiting friend confirmation" : "Proposed adjustment"} · not applied</p>
+                  )}
                   {!!(l.correction || l.adjustment) && (
                     <p className="confirmed">
                       User-confirmed local adjustment · {money(l.remaining)}{" "}
@@ -571,7 +573,7 @@ function Session({
                   )}
                   <div className="line">
                     <button
-                      aria-label={"Edit " + r.label + " " + r.friend}
+                      aria-label={"Edit " + r.label + " " + name(r.friend)}
                       onClick={() => {
                         if (discardDraft()) {
                           setEdit(r);
@@ -584,7 +586,7 @@ function Session({
                       Edit
                     </button>
                     <button
-                      aria-label={"View " + r.label + " with " + r.friend}
+                      aria-label={"View " + r.label + " with " + name(r.friend)}
                       onClick={() => begin(r.id)}
                     >
                       Expense details <ChevronRight />
@@ -602,6 +604,7 @@ function Session({
                 const f = new FormData(e.currentTarget);
                 const v = row.safeParse({
                   ...Object.fromEntries(f),
+                  recorded: canonical(String(f.get("recorded") ?? "")),
                   amount: inputPaise(String(f.get("amount"))),
                   id: edit.id || "O" + serial,
                 });
@@ -621,7 +624,7 @@ function Session({
                   Friend
                   <select name="friend" defaultValue={edit.friend}>
                     {Array.from("ABCDEFGHIJ", (x) => (
-                      <option key={x}>Friend {x}</option>
+                      <option key={x} value={"Friend " + x}>{name("Friend " + x)}</option>
                     ))}
                   </select>
                 </label>
@@ -669,7 +672,7 @@ function Session({
                   <input
                     name="recorded"
                     maxLength={120}
-                    defaultValue={edit.recorded}
+                    defaultValue={name(edit.recorded)}
                   />
                 </label>
               </details>
@@ -835,6 +838,7 @@ function Session({
                       bump((x) => x + 1);
                       flagAnswer(false);
                       propose("");
+                      setDraftChange(undefined);
                     }}
                   />
                 </label>
@@ -871,7 +875,7 @@ function Session({
                 lunch={clarifyLunch}
                 onAnswer={(texts) =>
                   flagAnswer(
-                    texts.some((t) => outsideScope(t, trip.name, scope)),
+                    texts.some((t) => outsideScope(canonical(t), trip.name, scope)),
                   )
                 }
                 kept={open}
@@ -896,6 +900,7 @@ function Session({
                   flagAnswer(false);
                   write(s);
                   propose("");
+                  setDraftChange(undefined);
                   error("");
                 }}
                 adding={paying}
@@ -922,6 +927,7 @@ function Session({
                       onClick={() => {
                         add(false);
                         revise(corrections.filter((x) => x !== c));
+                        setHistory(old => old.filter(x => !(x.kind === "correction" && x.rowId === c.id && x.state === "confirmed")));
                         refresh();
                       }}
                     >
@@ -951,13 +957,19 @@ function Session({
                     item={clarifyLunch ? "lunch" : guided ? problem : ""}
                     lunch={clarifyLunch || /\blunch\b/i.test(problem)}
                     report={propose}
+                    draft={setDraftChange}
                     rows={scope.filter(
                       (r) =>
                         !corrections.some((c) => c.id === r.id) &&
                         !events.some((e) => e.parts.some((p) => p.id === r.id)),
                     )}
-                    save={(c) => {
+                    save={(c, reference) => {
                       reconcile(rows, events, [...corrections, c]);
+                      const r = rows.find(x => x.id === c.id)!;
+                      const entry = reviewChange(r, r.amount, c.amount, "correction",
+                        "confirmed", new Date().toISOString(), reference || c.reason, c.id);
+                      if (!entry) return error("Check the amount and use an anonymous note.");
+                      remember([entry]);
                       revise([...corrections, c]);
                       if (guided || clarifyLunch) go(3);
                       refresh();
@@ -976,9 +988,9 @@ function Session({
                     <article key={e.id}>
                       <div className="line">
                         <span>
-                          {e.friend} · {money(e.amount)}
+                          {name(e.friend)} · {money(e.amount)}
                           <p>
-                            {e.context} · Confirmed by user ·{" "}
+                            {name(e.context)} · Confirmed by user ·{" "}
                             {e.parts
                               .map(
                                 (p) =>
@@ -992,6 +1004,7 @@ function Session({
                           onClick={() => {
                             add(false);
                             setEvents(events.filter((x) => x !== e));
+                            setHistory(old => old.filter(x => x.actionId !== e.id || x.kind !== "payment"));
                             refresh();
                           }}
                         >
@@ -1006,7 +1019,7 @@ function Session({
               )}
               {open.map((x, i) => (
                 <div className="line" key={i}>
-                  <p>Unresolved · {x}</p>
+                  <p>Unresolved · {name(x)}</p>
                   <button
                     onClick={() => {
                       add(false);
@@ -1061,6 +1074,20 @@ function Session({
                       ];
                       try {
                         reconcile(rows, next, corrections);
+                        const now = new Date().toISOString();
+                        const changes = payment.parts.map(p => reviewChange(rows.find(r => r.id === p.id)!,
+                          review.lines.find(l => l.id === p.id)!.remaining, p.amount,
+                          "payment", "confirmed", now, payment.context, next[next.length - 1].id));
+                        if (changes.some(c => !c)) throw Error("Check payment amount and note.");
+                        remember(changes.filter((c): c is ReviewChange => !!c));
+                        // Remove the generic open reminder only for the same
+                        // fully allocated proposal, not unrelated payments.
+                        if (payment.parts.reduce((sum,p) => sum+p.amount,0) === payment.amount &&
+                            payment.parts.every(p => history.some(c => c.state !== "confirmed" &&
+                              c.kind === "payment" && c.rowId === p.id && c.delta === p.amount &&
+                              c.note === payment.context.trim()))) {
+                          setOpen(old => old.filter(x => x !== payment.friend + " · " + money(payment.amount)));
+                        }
                         refresh();
                         setEvents(next);
                         inc(serial + 1);
@@ -1070,7 +1097,8 @@ function Session({
                         error((x as Error).message);
                       }
                     }}
-                    leave={(amount, reason) => {
+                    leave={(amount, reason, changes) => {
+                      remember(changes);
                       refresh();
                       propose(reason);
                       setOpen([
@@ -1092,7 +1120,10 @@ function Session({
             {!paying && (
               <button
                 className={guided || clarifyLunch ? "next" : "primary next"}
-                onClick={() => go(3)}
+                onClick={() => {
+                  if (draftChange && !conflict && !itemConflict && choice !== "correct") remember([draftChange]);
+                  go(3);
+                }}
               >
                 View balance <ArrowRight />
               </button>
@@ -1121,7 +1152,7 @@ function Session({
           {line && current && (
             <article className="selected">
               <h3>
-                {current.label} · {current.friend}
+                {current.label} · {name(current.friend)}
               </h3>
               <dl>
                 <div>
@@ -1191,7 +1222,7 @@ function Session({
               {review.lines.map((l, i) => (
                 <article key={l.id}>
                   <h3>{rows[i].label}</h3>
-                  <p>{rows[i].friend}</p>
+                  <p>{name(rows[i].friend)}</p>
                   <dl>
                     <div>
                       <dt>Recorded outstanding</dt>
@@ -1226,6 +1257,7 @@ function Session({
               whole-group settlement.
             </p>
           )}
+          <ReviewHistory rows={scope} changes={history} remove={removeChange} />
           <div className="pending">
             <h3>Still to check</h3>
             {(conflict || recordedConflict || itemConflict) && (
@@ -1241,7 +1273,7 @@ function Session({
                 </p>
               )}
             {open.map((x, i) => (
-              <p key={i}>{x} · Unconfirmed</p>
+              <p key={i}>{name(x)} · Unconfirmed</p>
             ))}
             {demo && note === example && role === roles[0] && (
               <p>
@@ -1253,9 +1285,9 @@ function Session({
               (r) =>
                 r.ready !== "Agreed and current" && (
                   <p key={r.id}>
-                    {r.label} · {r.friend}
+                    {r.label} · {name(r.friend)}
                     <br />
-                    {r.ready === "Unknown" ? "Share agreement not confirmed" : r.ready}
+                    {recordedQuestion(trip, r)}
                   </p>
                 ),
             )}
@@ -1280,6 +1312,7 @@ function Session({
                 {
                   review,
                   corrections,
+                  reviewHistory: history,
                   events: events.map(
                     ({
                       id,

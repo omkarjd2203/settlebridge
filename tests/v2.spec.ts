@@ -61,7 +61,7 @@ test("offline fallback, two rounds, manual correction, undo and role", async ({
   await p.getByLabel("Expense", { exact: true }).fill("Dinner");
   await p.getByLabel("Amount still owed").fill("400");
   await p.getByRole("button", { name: "Save balance" }).click();
-  await p.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await p.getByRole("button", { name: /^View .* with / }).click();
   await p.getByRole("button", { name: "Review balance" }).click();
 
   await p.getByRole("radio", { name: /already received/ }).check();
@@ -129,7 +129,7 @@ test("Pondicherry clean bypass and funds do not request AI", async ({
   await p.getByLabel("Amount still owed").fill("4500");
   await p.getByLabel("Is this share").selectOption("Agreed and current");
   await p.getByText("Save balance").click();
-  await p.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await p.getByRole("button", { name: /^View .* with / }).click();
   await p.getByRole("button", { name: "Review balance" }).click();
 
   await p.getByRole("radio", { name: /Yes, the amount/ }).check();
@@ -143,7 +143,7 @@ test("Pondicherry clean bypass and funds do not request AI", async ({
 
   await p.getByLabel("Is this share").selectOption("Funds unavailable");
   await p.getByText("Save balance").click();
-  await p.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await p.getByRole("button", { name: /^View .* with / }).click();
   await p.getByRole("button", { name: "Review balance" }).click();
 
   await p.getByRole("radio", { name: /Yes, the amount/ }).check();

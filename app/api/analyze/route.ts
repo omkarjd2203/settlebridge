@@ -3,18 +3,18 @@ import { snapshot } from "../../../lib/ledger";
 import {
   envelope,
   reasonCode,
-  modelName,
   system,
   referenceContract,
   inclusionChanges,
   type InclusionCorrection,
   context,
   check,
-  fallback,
+  safeFallback,
   blockers,
   type Analysis,
 } from "../../../lib/ai";
 import { gate } from "../../../lib/triage";
+import { liveConfigured } from "../../../lib/liveMode";
 
 const fail = () =>
   Response.json(
@@ -82,17 +82,15 @@ export async function POST(req: Request) {
     reason: z.infer<typeof reasonCode>,
     status: number,
     requested = false,
-  ) => reply("deterministic_fallback", reason, status, fallback(v), requested);
+  ) => reply("deterministic_fallback", reason, status, safeFallback(v), requested);
   if (v.answers.length >= 6) return local("answer_limit", 200);
   if (process.env.AI_LIVE_ENABLED !== "true" || !process.env.GROQ_API_KEY)
     return local("disabled_or_missing_key", 503);
   const url = new URL(req.url);
   if (
-    process.env.NODE_ENV === "production" ||
-    process.env.VERCEL ||
+    !liveConfigured() ||
     !["localhost", "127.0.0.1"].includes(url.hostname) ||
-    (req.headers.get("origin") && req.headers.get("origin") !== url.origin) ||
-    !modelName.safeParse(model).success
+    (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
   )
     return local("private_only", 403);
   const now = Date.now();

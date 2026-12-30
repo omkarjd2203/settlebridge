@@ -198,3 +198,45 @@ export const sample: Row[] = ["Accommodation", "Transport", "Dinner"].map(
 );
 export const example =
   "I sent A 2.8k towards hotel, and gave B ₹500 cash, might be taxi or dinner. I don't know if cash was included. I agreed to the original shares but waiting for final driver charge.";
+
+
+// Session-only audit information. These are display records, not ledger
+// adjustments, and are deliberately not part of the provider snapshot.
+export type ReviewState = "proposed" | "awaiting" | "confirmed";
+export type ReviewChange = {
+  rowId: string;
+  kind: "payment" | "correction";
+  state: ReviewState;
+  original: number;
+  before: number;
+  delta: number;
+  after: number;
+  at: string;
+  note: string;
+  actionId?: string;
+};
+export const reviewStateLabel: Record<ReviewState, string> = {
+  proposed: "Proposed adjustment",
+  awaiting: "Awaiting friend confirmation",
+  confirmed: "Agreed · local preview",
+};
+export function reviewChange(
+  r: Row,
+  before: number,
+  delta: number,
+  kind: ReviewChange["kind"],
+  state: ReviewState,
+  at: string,
+  note = "",
+  actionId?: string,
+): ReviewChange | undefined {
+  if (
+    !row.safeParse(r).success ||
+    !Number.isInteger(before) || before < 0 || before > r.amount ||
+    !amount.safeParse(delta).success || delta > before ||
+    !z.iso.datetime().safeParse(at).success ||
+    !safe(120).safeParse(note).success
+  ) return;
+  return { rowId: r.id, kind, state, original: r.amount, before, delta,
+    after: before - delta, at, note: note.trim(), actionId };
+}

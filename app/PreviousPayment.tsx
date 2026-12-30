@@ -1,6 +1,8 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   money,
+  reviewChange,
+  type ReviewChange,
   sensitive,
   type Row,
   type Payment,
@@ -9,6 +11,7 @@ import {
 } from "../lib/ledger";
 import { outsideScope } from "./trips";
 import { inputPaise } from "./amountInput";
+import {useDemoNames} from "./DemoNames";
 
 type Props = {
   trip: string;
@@ -21,7 +24,7 @@ type Props = {
   corrections: Correction[];
   changeFriend: (s: string) => void;
   save: (payment: Omit<Payment, "id">) => void;
-  leave: (amount: number, reason: string) => void;
+  leave: (amount: number, reason: string, changes: ReviewChange[]) => void;
 };
 const currencyError =
   "Enter a positive rupee amount, such as ₹4,000 or 400.50, below ₹1 crore.";
@@ -39,6 +42,7 @@ export default function PreviousPayment({
   save,
   leave,
 }: Props) {
+  const {name: displayName, canonical} = useDemoNames();
   const [paid, setPaid] = useState("");
   const [description, identify] = useState("");
   const [method, setMethod] = useState("");
@@ -72,7 +76,7 @@ export default function PreviousPayment({
   const recipientsRows = fields.filter((f) => f.value).map((f) => f.r);
   // Interpret only explicit timing phrases here. Preserve the original identifier
   // for the ledger's duplicate check and keep the existing scope guard on all other text.
-  const purpose = description.replace(
+  const purpose = canonical(description).replace(
     /\b(?:during|at|around|before|after)\s+(?:(?:my|our|the)\s+)?(?:breakfast|lunch|dinner)(?:\s*time)?\b/gi,
     " ",
   );
@@ -139,7 +143,7 @@ export default function PreviousPayment({
           friend,
           amount,
           parts,
-          context: description,
+          context: canonical(description),
           received: true,
           excluded: true,
           confirmed: true,
@@ -156,7 +160,7 @@ export default function PreviousPayment({
         >
           <option value="">Choose a person</option>
           {recipients.map((name) => (
-            <option key={name}>{name}</option>
+            <option key={name} value={name}>{displayName(name)}</option>
           ))}
           <option value="other">Someone else</option>
         </select>
@@ -241,7 +245,7 @@ export default function PreviousPayment({
             <div key={r.id}>
               <label className="assignment">
                 <span>
-                  {r.label} · {friend}
+                  {r.label} · {displayName(friend)}
                   <small>{money(remaining)} still owed</small>
                 </span>
                 <input
@@ -282,11 +286,11 @@ export default function PreviousPayment({
             (!ambiguous || timing === "time") && description.trim() &&
             !sensitive(description) && (
               <div className="payment-proposal" role="status">
-                <b>If you confirm this payment</b>
+                <b>Proposed adjustment · not applied</b>
                 {fields.filter((f) => f.value > 0).map((f) => (
                   <div className="line" key={f.r.id}>
-                    <span>{f.r.label} remaining</span>
-                    <strong>{money(f.remaining - f.value)}</strong>
+                    <span>{f.r.label} · {money(f.remaining)} − {money(f.value)}</span>
+                    <strong>{money(f.remaining - f.value)} remaining</strong>
                   </div>
                 ))}
                 <p>Nothing has changed yet.</p>
@@ -346,13 +350,19 @@ export default function PreviousPayment({
       )}
       <button
         type="button"
-        onClick={(e) =>
-          leave(
-            amount,
-            problem(new FormData(e.currentTarget.form!)) ||
-              "This payment was left open for review.",
-          )
-        }
+        onClick={(e) => {
+          const f = new FormData(e.currentTarget.form!);
+          const changes = amount && assigned && rest >= 0 && !invalid && !wrong &&
+            (!ambiguous || timing === "time") && description.trim() &&
+            !sensitive(description) && f.get("included") !== "counted"
+            ? fields.flatMap(({r, remaining, value}) => {
+                const c = reviewChange(r, remaining, value, "payment",
+                  f.get("receipt") !== "yes" ? "awaiting" : "proposed",
+                  new Date().toISOString(), canonical(description));
+                return c ? [c] : [];
+              }) : [];
+          leave(amount, problem(f) || "This payment was left open for review.", changes);
+        }}
       >
         Leave unresolved
       </button>

@@ -47,7 +47,7 @@ test("sample, manual review and fresh entry", async ({ page: p }, info) => {
   await p.getByLabel("How much did you pay?").fill("500");
   await click("Leave unresolved");
   await expect(p.locator(".review")).toContainText(
-    "Friend B · ₹500 · Unconfirmed",
+    "Meera · ₹500 · Unconfirmed",
   );
   await expect(p.locator(".review .total")).toHaveText("₹4,200");
   await fits();
@@ -65,7 +65,7 @@ test("sample, manual review and fresh entry", async ({ page: p }, info) => {
   await p.getByLabel("Amount still owed").fill("123.45");
   await p.getByLabel("Is this share").selectOption("Agreed and current");
   await click("Save balance");
-  await p.getByRole("button", { name: /^View .* with Friend/ }).click();
+  await p.getByRole("button", { name: /^View .* with / }).click();
   await p.getByRole("button", { name: "Review balance" }).click();
   await p.getByRole("radio", { name: /Yes, the amount/ }).check();
   await p.getByRole("button", { name: "Continue" }).click();

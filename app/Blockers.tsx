@@ -7,11 +7,15 @@ import {
   envelope,
   blockers,
   check,
-  fallback,
+  safeFallback,
+  fallbackCopy,
   type Analysis,
   type InclusionCorrection,
 } from "../lib/ai";
 import Evaluator from "./Evaluator";
+import { useLiveMode } from "./AnalysisMode";
+import { useDemoNames } from "./DemoNames";
+import { example } from "../lib/ledger";
 import { Sparkles } from "lucide-react";
 type Input = Omit<Snapshot, "answers" | "consent">;
 type Run = {
@@ -50,6 +54,8 @@ export default function Blockers({
   lunch: boolean;
   onAnswer: (texts: string[]) => void;
 }) {
+  const live = useLiveMode();
+  const {name, canonical, enabled} = useDemoNames();
   const [consent, allow] = useState(false),
     [run, setRun] = useState<Run>(),
     [answers, setAnswers] = useState<Snapshot["answers"]>([]),
@@ -65,7 +71,7 @@ export default function Blockers({
       )
       .join(", ") || "Expense unclear";
   const readable = (s: string) =>
-    s.replace(/\b[A-Z]\d{1,3}\b/g, (id) => names([id]));
+    name(s.replace(/\b[A-Z]\d{1,3}\b/g, (id) => names([id])));
   const version = useRef(0);
   const decision = gate({ ...input, answers });
   const analysis = run?.analysis;
@@ -99,10 +105,10 @@ export default function Blockers({
         id: "Q" + (answers.length + i + 1),
         question: q.question,
         targets: questionTargets(analysis!, q),
-        answer: draft[i]?.trim() || "Unknown",
+        answer: canonical(draft[i]?.trim() || "Unknown"),
       })),
     ];
-    const parsed = snapshot.safeParse({ ...input, answers: history, consent });
+    const parsed = snapshot.safeParse({ ...input, note: canonical(input.note), answers: history, consent });
     if (!parsed.success)
       return setError(
         "Check consent and remove personal or sensitive details.",
@@ -119,6 +125,7 @@ export default function Blockers({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(v),
+        signal: AbortSignal.timeout(live ? 30000 : 8000),
       });
       const data = envelope.parse(await res.json());
       if (
@@ -144,7 +151,7 @@ export default function Blockers({
         mode: labels.deterministic_fallback,
         reason: "local_request_failed",
         model: null,
-        analysis: fallback(v),
+        analysis: safeFallback(v),
       };
     }
     if (id !== version.current) return;
@@ -177,7 +184,7 @@ export default function Blockers({
             Update analysis to check your answers. Previous findings are hidden.
           </p>
         ) : badge === labels.deterministic_fallback ? (
-          <p>Basic checks only. Confirm the details yourself.</p>
+          <p>{fallbackCopy(run?.reason ?? "")}</p>
         ) : badge.startsWith("OFFLINE REPLAY") ? (
           <p>Saved example. No live AI was used.</p>
         ) : badge.startsWith(labels.live_ai) ? (
@@ -205,10 +212,10 @@ export default function Blockers({
               maxLength={900}
               placeholder={
                 input.role === "I owe money"
-                  ? "I paid Friend A separately…"
-                  : "Friend A paid me separately…"
+                  ? name("I paid Friend A separately…")
+                  : name("Friend A paid me separately…")
               }
-              value={input.note}
+              value={enabled && input.note === example ? name(example.replace("sent A ", "sent Friend A ").replace("gave B ", "gave Friend B ")) : input.note}
               onChange={(e) => {
                 reset();
                 write(e.target.value);
@@ -216,11 +223,11 @@ export default function Blockers({
             />
           </label>
           <p>
-            Use nicknames. No real names, contact details, payment IDs, secrets or private chats. Privacy checks can miss details.
+            {enabled ? "Use the fictional names shown, or anonymous labels." : "Use anonymous nicknames."} No real personal details, payment IDs, secrets or private chats.
           </p>
           {input.rows.length > 1 && (
             <p>
-              {input.rows.map((r) => r.label + " · " + r.friend).join(" · ")}
+              {input.rows.map((r) => r.label + " · " + name(r.friend)).join(" · ")}
             </p>
           )}
           <label className="check">
@@ -249,13 +256,14 @@ export default function Blockers({
           {answers.map((q) => (
             <p key={q.id}>
               Question {q.id.slice(1)} · {names(q.targets)} ·{" "}
-              {readable(q.question)} {q.answer}
+              {readable(q.question)} {name(q.answer)}
             </p>
           ))}
           {!manual && !lunch && decision === "review" && (
             <>
               <p>
-                Get help checking which expense and payment may be affected.
+                {live ? "Get optional AI help checking which expense and payment may be affected." :
+                  "Basic rules can flag unclear expenses or possible duplicate payments."}
               </p>
               {analysis && (
                 <>
@@ -286,7 +294,7 @@ export default function Blockers({
                             <div className="finding" key={id}>
                               <h3>
                                 {expense
-                                  ? expense.label + " · " + expense.friend
+                                  ? expense.label + " · " + name(expense.friend)
                                   : "Unassigned"}{" "}
                               </h3>
                               {group.map((b) => {
@@ -315,7 +323,7 @@ export default function Blockers({
                                       .map((c) => (
                                         <p key={c.id}>
                                           {c.kind} ·{" "}
-                                          {c.friend ?? "Unknown friend"}
+                                          {name(c.friend ?? "Unknown friend")}
                                           <strong>
                                             {c.amountText ?? "Unknown amount"}
                                           </strong>
@@ -375,8 +383,9 @@ export default function Blockers({
                     allow(e.target.checked);
                   }}
                 />
-                I agree to send anonymous balances, notes, answers and
-                confirmations to Groq for optional AI help.
+                {live
+                  ? "I agree to send anonymous balances, notes, answers and confirmations to Groq for optional AI help."
+                  : "I agree to send anonymous balances, notes and answers to the SettleBridge server for a rule-based check. No live AI or GPay sync."}
               </label>
               {adding && (
                 <p>Finish reviewing your payment before analyzing again.</p>
