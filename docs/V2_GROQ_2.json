@@ -1,0 +1,111 @@
+{
+  "input": {
+    "mode": "Reconcile a payment already made",
+    "role": "I owe money",
+    "rows": [
+      {
+        "id": "H1",
+        "friend": "Friend A",
+        "label": "Accommodation",
+        "amount": 450000,
+        "date": "",
+        "recorded": "",
+        "ready": "Unknown"
+      }
+    ],
+    "note": "I sent Friend A ₹2,800 for H1.",
+    "corrections": [],
+    "concern": false,
+    "answers": [],
+    "events": [],
+    "consent": true
+  },
+  "model": "openai/gpt-oss-20b",
+  "structuredOutput": {
+    "version": "2.0",
+    "status": "review candidates",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹2,800 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "Friend A",
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "Friend A",
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Did the recipient confirm receiving this payment?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  },
+  "route": {
+    "mode": "deterministic_fallback",
+    "version": "2.0",
+    "reason": "evidence",
+    "model": "openai/gpt-oss-20b",
+    "analysis": {
+      "version": "2.0",
+      "status": "abstain",
+      "facts": [
+        {
+          "id": "F1",
+          "source": "note",
+          "excerpt": "I sent Friend A ₹2,800 for H1",
+          "issue": "reported payment",
+          "targets": [
+            "H1"
+          ]
+        }
+      ],
+      "candidates": [],
+      "questions": [
+        {
+          "question": "Did the recipient confirm receiving this payment?",
+          "facts": [
+            "F1"
+          ]
+        }
+      ]
+    },
+    "blockers": [
+      {
+        "id": "B1",
+        "facts": [
+          "F1"
+        ],
+        "type": "reported payment",
+        "targets": [
+          "H1"
+        ],
+        "priority": 1,
+        "duplicate": true,
+        "ambiguous": true,
+        "status": "clarification needed",
+        "explanation": "Did the recipient confirm receiving this payment?"
+      }
+    ]
+  }
+}

@@ -1,0 +1,476 @@
+"use client";
+import { useState, useRef } from "react";
+import { snapshot, type Snapshot } from "../lib/ledger";
+import { gate } from "../lib/triage";
+import {
+  questionTargets,
+  envelope,
+  blockers,
+  check,
+  fallback,
+  type Analysis,
+  type InclusionCorrection,
+} from "../lib/ai";
+import Evaluator from "./Evaluator";
+import { Sparkles } from "lucide-react";
+type Input = Omit<Snapshot, "answers" | "consent">;
+type Run = {
+  mode: string;
+  reason: string;
+  model: string | null;
+  analysis: Analysis;
+  inclusionCorrections?: InclusionCorrection[];
+};
+const labels = {
+  live_ai: "LIVE AI (Groq)",
+  deterministic_fallback: "DETERMINISTIC FALLBACK",
+};
+export default function Blockers({
+  keep,
+  kept,
+  manual,
+  setManual,
+  input,
+  write,
+  adding,
+  compact,
+  mismatch,
+  lunch,
+  onAnswer,
+}: {
+  keep: (title: string) => void;
+  kept: string[];
+  manual: boolean;
+  setManual: (b: boolean) => void;
+  input: Input;
+  write: (text: string) => void;
+  adding: boolean;
+  compact: boolean;
+  mismatch: boolean;
+  lunch: boolean;
+  onAnswer: (texts: string[]) => void;
+}) {
+  const [consent, allow] = useState(false),
+    [run, setRun] = useState<Run>(),
+    [answers, setAnswers] = useState<Snapshot["answers"]>([]),
+    [draft, setDraft] = useState<string[]>([]),
+    [round, setRound] = useState(0),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [cool, setCool] = useState(false);
+  const names = (ids: string[] = []) =>
+    ids
+      .map(
+        (id) => input.rows.find((r) => r.id === id)?.label ?? "Unknown expense",
+      )
+      .join(", ") || "Expense unclear";
+  const readable = (s: string) =>
+    s.replace(/\b[A-Z]\d{1,3}\b/g, (id) => names([id]));
+  const version = useRef(0);
+  const decision = gate({ ...input, answers });
+  const analysis = run?.analysis;
+  const items = analysis ? blockers(analysis) : [];
+  const dirty = draft.some(Boolean);
+  const badge = mismatch
+    ? "UNRESOLVED"
+    : manual
+      ? "MANUAL REVIEW"
+      : decision === "clean" || decision === "funds"
+        ? "AI NOT NEEDED"
+        : dirty
+          ? "NOT RUN"
+          : (run?.mode ?? "NOT RUN");
+  function reset() {
+    onAnswer([]);
+    version.current++;
+    setBusy(false);
+    setRun(undefined);
+    setDraft([]);
+    setAnswers([]);
+    setRound(0);
+    allow(false);
+    setError("");
+  }
+  async function analyze() {
+    if (mismatch) return;
+    const history = [
+      ...answers,
+      ...(analysis?.questions ?? []).map((q, i) => ({
+        id: "Q" + (answers.length + i + 1),
+        question: q.question,
+        targets: questionTargets(analysis!, q),
+        answer: draft[i]?.trim() || "Unknown",
+      })),
+    ];
+    const parsed = snapshot.safeParse({ ...input, answers: history, consent });
+    if (!parsed.success)
+      return setError(
+        "Check consent and remove personal or sensitive details.",
+      );
+    const id = ++version.current;
+    setBusy(true);
+    setError("");
+    setCool(true);
+    setTimeout(() => setCool(false), 10000);
+    const v = parsed.data;
+    let next: Run;
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(v),
+      });
+      const data = envelope.parse(await res.json());
+      if (
+        data.mode !== "deterministic_fallback" &&
+        !(res.ok && data.mode === "live_ai")
+      )
+        throw Error();
+      next = {
+        mode:
+          res.headers.get("X-Offline-Replay") === "true"
+            ? "OFFLINE REPLAY" +
+              (data.inclusionCorrections ? " · CORRECTED" : "")
+            : data.inclusionCorrections
+              ? "LIVE AI (Groq) · CORRECTED"
+              : labels[data.mode],
+        inclusionCorrections: data.inclusionCorrections,
+        reason: data.reason,
+        model: data.model,
+        analysis: check(data.analysis, v),
+      };
+    } catch {
+      next = {
+        mode: labels.deterministic_fallback,
+        reason: "local_request_failed",
+        model: null,
+        analysis: fallback(v),
+      };
+    }
+    if (id !== version.current) return;
+    if (round >= 3) {
+      next.analysis.questions = [];
+      next.analysis.status = "abstain";
+    }
+    setRun(next);
+    setAnswers(history);
+    setDraft([]);
+    setRound(round + 1);
+    setBusy(false);
+  }
+  return (
+    <section className="ai">
+      <h2>
+        {compact ? "Your share" : "Check a note"} {!compact && <Sparkles />}
+      </h2>
+      <small role="status">{busy ? "Checking…" :
+        badge === "DETERMINISTIC FALLBACK" ? "Local check · no live AI" :
+        badge === "NOT RUN" ? "Not checked yet" :
+        badge === "MANUAL REVIEW" ? "Review without AI" :
+        badge === "UNRESOLVED" ? "Needs clarification" :
+        badge}</small>
+      {!busy &&
+        (manual ? (
+          <p>Analysis is off. Review changes below.</p>
+        ) : dirty ? (
+          <p>
+            Update analysis to check your answers. Previous findings are hidden.
+          </p>
+        ) : badge === labels.deterministic_fallback ? (
+          <p>Basic checks only. Confirm the details yourself.</p>
+        ) : badge.startsWith("OFFLINE REPLAY") ? (
+          <p>Saved example. No live AI was used.</p>
+        ) : badge.startsWith(labels.live_ai) ? (
+          <p>
+            Groq interpreted your note. Verify each finding before confirming.
+          </p>
+        ) : null)}
+      {decision === "clean" && (
+        <p>You can use your existing payment flow when ready.</p>
+      )}
+      {decision === "funds" && (
+        <p>
+          Funds unavailable. Take the time you need. Balances stay unchanged.
+        </p>
+      )}
+      {decision === "clarify" && (
+        <p>Describe what seems wrong or review changes yourself below.</p>
+      )}
+      {!compact && (
+        <>
+          <label>
+            What happened?
+            <textarea
+              autoComplete="off"
+              maxLength={900}
+              placeholder={
+                input.role === "I owe money"
+                  ? "I paid Friend A separately…"
+                  : "Friend A paid me separately…"
+              }
+              value={input.note}
+              onChange={(e) => {
+                reset();
+                write(e.target.value);
+              }}
+            />
+          </label>
+          <p>
+            Use nicknames. No real names, contact details, payment IDs, secrets or private chats. Privacy checks can miss details.
+          </p>
+          {input.rows.length > 1 && (
+            <p>
+              {input.rows.map((r) => r.label + " · " + r.friend).join(" · ")}
+            </p>
+          )}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={manual}
+              onChange={(e) => {
+                reset();
+                setManual(e.target.checked);
+              }}
+            />
+            Continue without AI
+          </label>
+          {lunch && (
+            <p>
+              Check below whether lunch was part of this expense. No note was
+              sent.
+            </p>
+          )}
+          {mismatch && !lunch && (
+            <p role="alert">
+              This may refer to another trip, person or expense. Check your
+              note, answers and recorded payments. Nothing was applied.
+            </p>
+          )}
+          {answers.map((q) => (
+            <p key={q.id}>
+              Question {q.id.slice(1)} · {names(q.targets)} ·{" "}
+              {readable(q.question)} {q.answer}
+            </p>
+          ))}
+          {!manual && !lunch && decision === "review" && (
+            <>
+              <p>
+                Get help checking which expense and payment may be affected.
+              </p>
+              {analysis && (
+                <>
+                  {!dirty && !mismatch && (
+                    <>
+                      {run?.inclusionCorrections?.map((x) => (
+                        <p key={x.candidate}>
+                          <b>We can’t tell if this was counted.</b> Check your
+                          recorded balance.
+                        </p>
+                      ))}
+                      <h3>
+                        {analysis.status === "abstain"
+                          ? "There isn’t enough information"
+                          : "What we found"}
+                      </h3>
+                      <p className="caution">Nothing applied.</p>
+                      {[...input.rows.map((r) => r.id), "Unassigned"].map(
+                        (id) => {
+                          const group = items.filter((b) =>
+                            b.targets.length
+                              ? b.targets.includes(id)
+                              : id === "Unassigned",
+                          );
+                          if (!group.length) return null;
+                          const expense = input.rows.find((r) => r.id === id);
+                          return (
+                            <div className="finding" key={id}>
+                              <h3>
+                                {expense
+                                  ? expense.label + " · " + expense.friend
+                                  : "Unassigned"}{" "}
+                              </h3>
+                              {group.map((b) => {
+                                const f = analysis.facts.find(
+                                  (f) => f.id === b.facts[0],
+                                )!;
+                                const title = [
+                                  names(b.targets),
+                                  b.type,
+                                  readable(f.excerpt),
+                                ].join(" · ");
+                                return (
+                                  <article key={b.id}>
+                                    <b>{b.type}</b>
+                                    <blockquote>
+                                      “{readable(f.excerpt)}”
+                                    </blockquote>
+                                    {b.duplicate && (
+                                      <p className="caution">
+                                        Duplicate risk · check if this was
+                                        already counted.
+                                      </p>
+                                    )}
+                                    {analysis.candidates
+                                      .filter((c) => c.fact === f.id)
+                                      .map((c) => (
+                                        <p key={c.id}>
+                                          {c.kind} ·{" "}
+                                          {c.friend ?? "Unknown friend"}
+                                          <strong>
+                                            {c.amountText ?? "Unknown amount"}
+                                          </strong>
+                                          Match · {c.match}
+                                          <br />
+                                          Already included · {c.included}
+                                        </p>
+                                      ))}
+                                    <button
+                                      disabled={kept.includes(title)}
+                                      onClick={() => keep(title)}
+                                    >
+                                      {kept.includes(title)
+                                        ? "Kept open"
+                                        : "Keep open"}
+                                    </button>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          );
+                        },
+                      )}
+                    </>
+                  )}
+                  {analysis.questions.map((q, i) => (
+                    <label key={answers.length + i}>
+                      Question {answers.length + i + 1} ·{" "}
+                      {names(questionTargets(analysis, q))} ·{" "}
+                      {readable(q.question)}
+                      <input
+                        autoComplete="off"
+                        disabled={busy}
+                        maxLength={160}
+                        value={draft[i] ?? ""}
+                        onChange={(e) => {
+                          const next = [...draft];
+                          next[i] = e.target.value;
+                          onAnswer(next);
+                          setDraft(next);
+                        }}
+                        placeholder="Leave blank for Unknown / Skip"
+                      />
+                    </label>
+                  ))}
+                  {!analysis.questions.length && (
+                    <p>Review any unresolved items manually.</p>
+                  )}
+                </>
+              )}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => {
+                    if (!e.target.checked && busy) reset();
+                    allow(e.target.checked);
+                  }}
+                />
+                I agree to send anonymous balances, notes, answers and
+                confirmations to Groq for optional AI help.
+              </label>
+              {adding && (
+                <p>Finish reviewing your payment before analyzing again.</p>
+              )}
+              {analysis && !!analysis.questions.length && (
+                <p>
+                  Update analysis to submit answers. Blank answers count as
+                  unknown.
+                </p>
+              )}
+              <button
+                className="analyze"
+                disabled={
+                  busy ||
+                  cool ||
+                  mismatch ||
+                  !consent ||
+                  adding ||
+                  (!!analysis && !analysis.questions.length)
+                }
+                onClick={analyze}
+              >
+                {busy
+                  ? "Analyzing…"
+                  : analysis
+                    ? "Update analysis"
+                    : "Help me check this"}
+              </button>
+              {cool && (
+                <p role="status">Please wait 10 seconds between checks.</p>
+              )}
+              {error && <p role="alert">{error}</p>}
+            </>
+          )}
+        </>
+      )}
+      <Evaluator>
+        <p>
+          Mode · {badge} · {run?.reason.replaceAll("_", " ")}
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={manual}
+            onChange={(e) => {
+              reset();
+              setManual(e.target.checked);
+            }}
+          />
+          Compare without AI
+        </label>
+        <pre tabIndex={0} aria-label="Structured output and validation details">
+          {JSON.stringify(
+            {
+              mode: badge,
+              answers,
+              obligations: input.rows.map(({ id, label, friend }) => ({
+                id,
+                label,
+                friend,
+              })),
+              version: "2.0",
+              reason: manual
+                ? "manual"
+                : dirty
+                  ? "answers edited"
+                  : (run?.reason ?? decision),
+              model: dirty ? null : (run?.model ?? null),
+              inclusionCorrections: dirty
+                ? undefined
+                : run?.inclusionCorrections,
+              validation:
+                analysis && !dirty
+                  ? "Schema and evidence checks passed for displayed data. Meaning unverified."
+                  : "Not run",
+              confirmedPayments: input.events.map((e) => ({
+                id: e.id,
+                parts: e.parts,
+                distinctChecked: e.distinct,
+                receipt: e.received,
+                notIncluded: e.excluded,
+                confirmed: e.confirmed,
+              })),
+              agreedCorrections: input.corrections,
+              duplicateReview: input.rows
+                .filter((r) => r.recorded.trim())
+                .map((r) => r.id),
+              ...(!dirty && analysis ? { analysis, blockers: items } : {}),
+            },
+            null,
+            2,
+          )}
+        </pre>
+      </Evaluator>
+    </section>
+  );
+}

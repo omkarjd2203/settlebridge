@@ -1,0 +1,159 @@
+import { z } from "zod";
+import { snapshot } from "../../../lib/ledger";
+import {
+  envelope,
+  reasonCode,
+  modelName,
+  system,
+  referenceContract,
+  inclusionChanges,
+  type InclusionCorrection,
+  context,
+  check,
+  fallback,
+  blockers,
+  type Analysis,
+} from "../../../lib/ai";
+import { gate } from "../../../lib/triage";
+
+const fail = () =>
+  Response.json(
+    { error: "Check size, amounts, consent and anonymous details." },
+    { status: 400 },
+  );
+let recent: number[] = [];
+async function read(req: Request) {
+  const reader = req.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0,
+    text = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > 32000) {
+      void reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return JSON.parse(text + decoder.decode());
+}
+export async function POST(req: Request) {
+  if (
+    req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
+    Number(req.headers.get("content-length")) > 32000
+  )
+    return fail();
+  const parsed = snapshot.safeParse(await read(req).catch(() => null));
+  if (!parsed.success) return fail();
+  const v = parsed.data,
+    decision = gate(v);
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+  function reply(
+    mode:
+      "no_ai_needed" | "manual_review" | "live_ai" | "deterministic_fallback",
+    reason: z.infer<typeof reasonCode>,
+    status = 200,
+    analysis: Analysis | null = null,
+    requested = false,
+    inclusionCorrections?: InclusionCorrection[],
+  ) {
+    return Response.json(
+      envelope.parse({
+        mode,
+        reason,
+        version: "2.0",
+        model: requested ? model : null,
+        analysis,
+        inclusionCorrections,
+        blockers: analysis ? blockers(analysis) : [],
+      }),
+      { status, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (decision !== "review")
+    return reply(
+      decision === "clarify" ? "manual_review" : "no_ai_needed",
+      decision,
+    );
+  const local = (
+    reason: z.infer<typeof reasonCode>,
+    status: number,
+    requested = false,
+  ) => reply("deterministic_fallback", reason, status, fallback(v), requested);
+  if (v.answers.length >= 6) return local("answer_limit", 200);
+  if (process.env.AI_LIVE_ENABLED !== "true" || !process.env.GROQ_API_KEY)
+    return local("disabled_or_missing_key", 503);
+  const url = new URL(req.url);
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL ||
+    !["localhost", "127.0.0.1"].includes(url.hostname) ||
+    (req.headers.get("origin") && req.headers.get("origin") !== url.origin) ||
+    !modelName.safeParse(model).success
+  )
+    return local("private_only", 403);
+  const now = Date.now();
+  recent = recent.filter((t) => now - t < 60000);
+  if (recent.length >= 5 || recent.some((t) => now - t < 10000))
+    return local("cooldown", 429);
+  recent.push(now);
+  const { schema, response } = referenceContract(v);
+  let res;
+  try {
+    res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + process.env.GROQ_API_KEY,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        model,
+        max_completion_tokens: 3500,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: JSON.stringify(context(v)) },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "settlement_v2", strict: true, schema },
+        },
+      }),
+    });
+  } catch {
+    return local("timeout_or_unavailable", 504, true);
+  }
+  if (!res.ok)
+    return res.status === 429
+      ? local("quota", 429, true)
+      : local("provider_error", 502, true);
+  let raw;
+  try {
+    const choice = (await res.json()).choices[0];
+    if (choice.finish_reason !== "stop") return local("incomplete", 422, true);
+    raw = JSON.parse(choice.message.content);
+  } catch {
+    return local("malformed", 422, true);
+  }
+  const parsedOutput = response.safeParse(raw);
+  if (!parsedOutput.success) return local("schema", 422, true);
+  try {
+    const analysis = check(parsedOutput.data, v);
+    const changes = inclusionChanges(parsedOutput.data, analysis);
+    return reply(
+      "live_ai",
+      changes.length ? "validated_with_corrections" : "validated",
+      200,
+      analysis,
+      true,
+      changes.length ? changes : undefined,
+    );
+  } catch {
+    return local("evidence", 422, true);
+  }
+}

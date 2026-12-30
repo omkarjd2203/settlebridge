@@ -1,0 +1,70 @@
+{
+  "input": {
+    "mode": "Reconcile a payment already made",
+    "role": "I owe money",
+    "rows": [
+      {
+        "id": "H1",
+        "friend": "Friend A",
+        "label": "Accommodation",
+        "amount": 450000,
+        "date": "",
+        "recorded": "",
+        "ready": "Unknown"
+      }
+    ],
+    "note": "I sent Friend A ₹2,800 for H1.",
+    "corrections": [],
+    "concern": false,
+    "answers": [],
+    "events": [],
+    "consent": true
+  },
+  "model": "openai/gpt-oss-20b",
+  "structuredOutput": {
+    "version": "2.0",
+    "status": "review candidates",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹2,800 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "C1",
+        "fact": "F1",
+        "amountText": "2800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "reported included",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which expense and friend does this relate to?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  },
+  "remainingPaise": 450000
+}
