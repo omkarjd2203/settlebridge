@@ -121,3 +121,65 @@ test("archived valid reply unlocks the global reservation, duplicate case and ex
     for(const k of Object.keys(env)) {if(prev[k]===undefined) delete process.env[k]; else process.env[k]=prev[k];}
   }
 });
+
+test("Vercel HTTPS proxy request can use exact host only with valid browser origin and code",()=>{
+  const prev={...process.env};
+  try {
+    Object.assign(process.env,env);
+    const c=hostedConfig()!;
+    const headers={"Origin":origin,"X-SettleBridge-Review":code,"Host":"test.example",
+      "X-Forwarded-Host":"test.example","X-Forwarded-Proto":"https"};
+    const proxied=(h:Record<string,string>)=>new Request("http://localhost:3000/api/analyze",{headers:h});
+    assert.equal(reviewerAuthorized(proxied(headers),c),true);
+    assert.equal(reviewerAuthorized(proxied({...headers,Origin:"https://other.example"}),c),false);
+    assert.equal(reviewerAuthorized(proxied({...headers,Host:"other.example"}),c),false);
+    assert.equal(reviewerAuthorized(proxied({...headers,"X-Forwarded-Host":"other.example"}),c),false);
+    assert.equal(reviewerAuthorized(proxied({...headers,"X-Forwarded-Proto":"http"}),c),false);
+    assert.equal(reviewerAuthorized(proxied({...headers,"X-SettleBridge-Review":"b".repeat(64)}),c),false);
+    delete process.env.VERCEL;
+    assert.equal(reviewerAuthorized(proxied(headers),c),false);
+  } finally {
+    for(const k of Object.keys(env)) {if(prev[k]===undefined) delete process.env[k]; else process.env[k]=prev[k];}
+  }
+});
+
+test("preflight verifies authorization and budget without reservation or provider call",async()=>{
+  const {POST:preflight}=await import("../app/api/reviewer/access/route");
+  const prev={...process.env}, old=global.fetch;
+  let calls=0;
+  let storage:unknown=[null,null];
+  try{
+    Object.assign(process.env,env);
+    global.fetch=async(url,opts)=>{
+      assert.equal(String(url),"https://test.upstash.io/");
+      assert.deepEqual(JSON.parse(String(opts?.body)),["HMGET","settlebridge:review:test-run-001","count","active"]);
+      calls++;
+      return Response.json({result:storage});
+    };
+    const send=async(access=code,source=origin)=>{
+      const res=await preflight(new Request(origin+"/api/reviewer/access",{method:"POST",headers:{Origin:source,"X-SettleBridge-Review":access}}));
+      assert.equal(res.headers.get("cache-control"),"no-store");
+      return res.json();
+    };
+    assert.equal((await send("b".repeat(64))).reason,"access_code");
+    assert.equal((await send(code,"https://other.example")).reason,"origin");
+    assert.equal(calls,0);
+    assert.deepEqual(await send(),{ok:true,reason:"ready",remaining:2});
+    storage=["1",null];
+    assert.deepEqual(await send(),{ok:true,reason:"ready",remaining:1});
+    storage=["1","regression"];
+    assert.equal((await send()).reason,"stopped");
+    storage=["2",null];
+    assert.equal((await send()).remaining,0);
+    storage=["garbage",null];
+    assert.equal((await send()).reason,"storage");
+    storage=["0","regression"];
+    assert.equal((await send()).reason,"storage");
+    process.env.AI_HOSTED_REVIEW_ENABLED="false";
+    assert.equal((await send()).reason,"disabled");
+    assert.equal(calls,6);
+  }finally{
+    global.fetch=old;
+    for(const k of Object.keys(env)) {if(prev[k]===undefined) delete process.env[k]; else process.env[k]=prev[k];}
+  }
+});
