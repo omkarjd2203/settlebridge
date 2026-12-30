@@ -632,6 +632,10 @@ export function fallbackCopy(reason: string) {
   const basic = "Basic local rules only. Confirm the details yourself. No GPay or bank sync.";
   if (reason === "disabled_or_missing_key" || reason === "private_only")
     return "Live AI is off for this session. " + basic;
+  if (reason === "review_synthetic_only")
+    return "This protected live evaluation accepts only the listed fictional first-pass cases. " + basic;
+  if (reason === "review_budget_or_stopped")
+    return "This controlled evaluation is unavailable, already used, or stopped. " + basic;
   if (reason === "answer_limit" || reason === "cooldown")
     return "Further live checks are limited. " + basic;
   if (reason === "local_request_failed")
@@ -645,6 +649,8 @@ export const reasonCode = z.enum([
   "answer_limit",
   "disabled_or_missing_key",
   "private_only",
+  "review_synthetic_only",
+  "review_budget_or_stopped",
   "cooldown",
   "quota",
   "timeout_or_unavailable",

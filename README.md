@@ -4,7 +4,7 @@ Not affiliated with Google Pay and does not initiate or move money, verify banks
 
 ## Hosted usability release
 - Use synthetic sample data or anonymous aliases only. Do not enter real names, bank details, transaction identifiers, credentials, private chats or personal payment information.
-- Hosted analysis uses deterministic fallback. Live Groq is deliberately blocked in production and Vercel by the existing API route.
+- Public hosted analysis uses deterministic fallback. A separately gated, default-off synthetic reviewer session can use live Groq only with explicit owner configuration and a durable atomic budget.
 - All financial adjustments are provisional local previews and require explicit confirmation. No group-wide settlement claim.
 - The exact audited application, core logic and test files are included, as are two minimized synthetic regression fixtures required by the tests. The original historical reports, source Git history, screenshots, private credentials and personal research evidence are retained only in the original development project. Neither of the two included JSON files is a complete historical evaluation record.
 
@@ -27,3 +27,6 @@ Demo trips now use real destination photographs (with license and source credits
 
 ## Settlement safety follow-up
 Duplicate descriptions are checked despite reordering, punctuation and common connecting words, earlier payments are shown for comparison, and direction tabs preserve the separate review workspaces until the trip is reset or closed. See [settlement safety update](docs/SETTLEMENT_SAFETY_UPDATE.md). The diagnostic evaluator is local opt-in only: use `http://127.0.0.1:3050/?evaluator=1` when running the prototype locally; testers do not see an evaluator button.
+
+## Graduation reviewer evidence and handoff
+See the [reviewer guide](docs/REVIEWER_GUIDE.md) for direct links to the existing discovery KPI tree and AI evidence log, the current prompt and genuine historical evaluation, the provisional primary-research bridge, the human task protocol, metrics and risk register. Part 6 outcomes are not invented, and the survey summary was checked against the supplied workbook; interview provenance remains pending. The participant-facing result now offers an optional copyable local balance summary; it sends nothing and does not certify payment, group agreement or settlement. The public live-LLM restriction remains. See the [controlled assessor setup](docs/HOSTED_AI_REVIEW.md); no live calls were authorized or executed in this update.

@@ -15,6 +15,8 @@ import {
 } from "../../../lib/ai";
 import { gate } from "../../../lib/triage";
 import { liveConfigured } from "../../../lib/liveMode";
+import { approvedReviewCase } from "../../reviewCases";
+import { hostedConfig, reviewerAuthorized, reserveReview, finishReview } from "../../../lib/hostedReview";
 
 const fail = () =>
   Response.json(
@@ -87,17 +89,23 @@ export async function POST(req: Request) {
   if (process.env.AI_LIVE_ENABLED !== "true" || !process.env.GROQ_API_KEY)
     return local("disabled_or_missing_key", 503);
   const url = new URL(req.url);
-  if (
-    !liveConfigured() ||
-    !["localhost", "127.0.0.1"].includes(url.hostname) ||
-    (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
-  )
-    return local("private_only", 403);
-  const now = Date.now();
-  recent = recent.filter((t) => now - t < 60000);
-  if (recent.length >= 5 || recent.some((t) => now - t < 10000))
-    return local("cooldown", 429);
-  recent.push(now);
+  const hosted = hostedConfig();
+  const review = hosted && reviewerAuthorized(req, hosted) ? approvedReviewCase(v) : undefined;
+  if (hosted && reviewerAuthorized(req, hosted)) {
+    if (!review) return local("review_synthetic_only", 403);
+    if (!await reserveReview(hosted, review.id)) return local("review_budget_or_stopped", 429);
+  } else {
+    if (
+      !liveConfigured() ||
+      !["localhost", "127.0.0.1"].includes(url.hostname) ||
+      (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
+    ) return local("private_only", 403);
+    const now = Date.now();
+    recent = recent.filter((t) => now - t < 60000);
+    if (recent.length >= 5 || recent.some((t) => now - t < 10000))
+      return local("cooldown", 429);
+    recent.push(now);
+  }
   const { schema, response } = referenceContract(v);
   let res;
   try {
@@ -143,6 +151,9 @@ export async function POST(req: Request) {
   try {
     const analysis = check(parsedOutput.data, v);
     const changes = inclusionChanges(parsedOutput.data, analysis);
+    // Release only after fully validated inference. Corrected outputs are
+    // visible but halt the hosted run for owner inspection.
+    if (hosted && review && !changes.length) await finishReview(hosted, review.id);
     return reply(
       "live_ai",
       changes.length ? "validated_with_corrections" : "validated",

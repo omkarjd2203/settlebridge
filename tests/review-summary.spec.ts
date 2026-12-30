@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+test("review summary is a user-initiated read-only handoff",async({page,context})=>{
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button",{name:"Goa trip"}).click();
+  const a = page.locator(".active-session");
+  const click=(name:string)=>a.getByRole("button",{name,exact:true}).click();
+  await click("View Hotel");
+  await click("Review balance");
+  await a.getByRole("radio",{name:/already paid/}).check();
+  await click("Continue");
+  await a.getByLabel("How much did you pay?").fill("1000");
+  await a.getByLabel("Identify").fill("Monday UPI");
+  await a.getByLabel(/friend receive/).selectOption("yes");
+  await a.getByLabel(/Has this payment/).selectOption("yes");
+  await a.getByLabel(/I confirm/).check();
+  await click("Apply to preview");
+  await expect(a.locator(".selected")).toContainText("Provisional balance ₹2,500");
+  await a.getByText("Copy a balance summary",{exact:true}).click();
+  const payload=await a.getByLabel("Text to copy").inputValue();
+  expect(payload).toContain("Provisional remaining: ₹2,500");
+  expect(payload).not.toContain("Monday UPI");
+  expect(payload).not.toContain("₹3,400");
+  expect(payload).not.toContain("Aarav");
+  expect(payload).toContain("not a payment receipt");
+  await click("Copy summary");
+  await expect(a.getByText("Copied. Share manually only if you choose.")).toBeVisible();
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(payload);
+  await expect(a.locator(".selected")).toContainText("Provisional balance ₹2,500");
+});
+
+test("research evidence stays separate and does not pretend to be live or verified user outcomes",async({page})=>{
+  await page.goto("/reviewer");
+  await expect(page.getByRole("heading",{name:"Graduation project evidence"})).toBeVisible();
+  await expect(page.getByText("Public usability mode: local rules, no live model.")).toBeVisible();
+  await expect(page.getByText(/original survey workbook checked/)).toBeVisible();
+  await expect(page.getByRole("link",{name:"Part 2 KPI tree"})).toHaveAttribute("href",/kpi$/);
+  await expect(page.getByText(/Genuine post-update human test outcomes: not verified here/)).toBeVisible();
+  await expect(page.getByRole("link",{name:"Archived synthetic response"})).toBeVisible();
+  await page.getByRole("link",{name:"Open prototype"}).click();
+  await expect(page.getByRole("heading",{name:"Shared expense tracker"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Graduation project evidence"})).toHaveCount(0);
+});
+
+test("controlled review disabled by default and no evaluator link on public home", async({page})=>{
+  await page.goto("/reviewer/live");
+  await expect(page.getByRole("heading",{name:"Controlled LLM evaluation"})).toBeVisible();
+  await expect(page.getByText(/Live evaluation is disabled or not fully configured/)).toBeVisible();
+  await page.getByRole("link",{name:"Public prototype"}).click();
+  await expect(page.getByRole("heading",{name:"Shared expense tracker"})).toBeVisible();
+  await expect(page.getByText("Controlled LLM evaluation",{exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Evaluator view"})).toHaveCount(0);
+});

@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useReviewCode } from "./AnalysisMode";
 const subscribe = () => () => {};
 function localEvaluator() {
   return ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
@@ -7,7 +8,8 @@ function localEvaluator() {
 export default function Evaluator({ children }: { children: ReactNode }) {
   const modal = useRef<HTMLDialogElement>(null);
   const enabled = useSyncExternalStore(subscribe, localEvaluator, () => false);
-  if (!enabled) return null;
+  const reviewCode = useReviewCode();
+  if (!enabled && !reviewCode) return null;
   return (
     <>
       <button className="evaluator" onClick={() => modal.current?.showModal()}>

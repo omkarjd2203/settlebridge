@@ -1,0 +1,144 @@
+{
+  "index": 3,
+  "input": {
+    "mode": "Reconcile a payment already made",
+    "role": "I owe money",
+    "rows": [
+      {
+        "id": "H1",
+        "friend": "Friend A",
+        "label": "Accommodation",
+        "amount": 450000,
+        "date": "",
+        "recorded": "",
+        "ready": "Unknown"
+      }
+    ],
+    "note": "I sent Friend A ₹2,800 for H1.",
+    "corrections": [],
+    "concern": false,
+    "answers": [],
+    "events": [],
+    "consent": true
+  },
+  "model": "openai/gpt-oss-20b",
+  "attempts": 1,
+  "started": "2026-12-29T20:50:17.785Z",
+  "http": 200,
+  "latencyMs": 1463,
+  "returnedModel": "openai/gpt-oss-20b",
+  "tokens": {
+    "prompt_tokens": 1411,
+    "completion_tokens": 908,
+    "total_tokens": 2319
+  },
+  "stop": true,
+  "schema": true,
+  "structuredOutput": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹2,800 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "ambiguous",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "facts": [
+          "F1"
+        ],
+        "question": "Is this payment already included in the outstanding amount?"
+      }
+    ]
+  },
+  "generatedIds": [
+    "P1"
+  ],
+  "grounding": true,
+  "changedFields": [],
+  "routeStatus": 200,
+  "route": {
+    "mode": "live_ai",
+    "version": "2.0",
+    "reason": "validated",
+    "model": "openai/gpt-oss-20b",
+    "analysis": {
+      "version": "2.0",
+      "status": "needs clarification",
+      "facts": [
+        {
+          "id": "F1",
+          "source": "note",
+          "excerpt": "I sent Friend A ₹2,800 for H1.",
+          "issue": "reported payment",
+          "targets": [
+            "H1"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "id": "P1",
+          "fact": "F1",
+          "amountText": "₹2,800",
+          "friend": "Friend A",
+          "method": "unknown",
+          "kind": "reported repayment",
+          "match": "ambiguous",
+          "included": "unknown",
+          "reason": "explicit reference",
+          "targets": [
+            "H1"
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "question": "Is this payment already included in the outstanding amount?",
+          "facts": [
+            "F1"
+          ]
+        }
+      ]
+    },
+    "blockers": [
+      {
+        "id": "B1",
+        "facts": [
+          "F1"
+        ],
+        "type": "reported payment",
+        "targets": [
+          "H1"
+        ],
+        "priority": 1,
+        "duplicate": true,
+        "ambiguous": true,
+        "status": "clarification needed",
+        "explanation": "Did the recipient confirm receiving this payment?"
+      }
+    ]
+  },
+  "remainingPaise": 450000
+}

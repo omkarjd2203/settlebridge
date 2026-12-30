@@ -13,7 +13,7 @@ import {
   type InclusionCorrection,
 } from "../lib/ai";
 import Evaluator from "./Evaluator";
-import { useLiveMode } from "./AnalysisMode";
+import { useLiveMode, useReviewCode } from "./AnalysisMode";
 import { useDemoNames } from "./DemoNames";
 import { Sparkles } from "lucide-react";
 type Input = Omit<Snapshot, "answers" | "consent">;
@@ -54,6 +54,7 @@ export default function Blockers({
   onAnswer: (texts: string[]) => void;
 }) {
   const live = useLiveMode();
+  const reviewCode = useReviewCode();
   const {name, canonical, enabled} = useDemoNames();
   const [consent, allow] = useState(false),
     [run, setRun] = useState<Run>(),
@@ -122,9 +123,9 @@ export default function Blockers({
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(reviewCode ? {"X-SettleBridge-Review": reviewCode} : {}) },
         body: JSON.stringify(v),
-        signal: AbortSignal.timeout(live ? 30000 : 8000),
+        signal: AbortSignal.timeout(reviewCode ? 36000 : live ? 30000 : 8000),
       });
       const data = envelope.parse(await res.json());
       if (
@@ -383,7 +384,7 @@ export default function Blockers({
                   }}
                 />
                 {live
-                  ? "I agree to send anonymous balances, notes, answers and confirmations to Groq for optional AI help."
+                  ? (reviewCode ? "I agree to send the approved fictional first-pass case to Groq for AI help. Other inputs stay in local rules." : "I agree to send anonymous balances, notes, answers and confirmations to Groq for optional AI help.")
                   : "I agree to send anonymous balances, notes and answers to the SettleBridge server for a rule-based check. No live AI or GPay sync."}
               </label>
               {adding && (
