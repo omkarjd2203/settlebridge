@@ -1,4 +1,6 @@
 # SettleBridge — graduation review and evidence map
+
+> Historical snapshot. See the [final audit](FINAL_AI_READINESS_AUDIT.md) for current evidence and the [current system prompt](../lib/ai.ts). The separate hosted run stopped after two requests. No further inference is authorized.
 Prepared 30 December 2026 against release commit 489cbd9 and the existing discovery site. This is an unpublished correction package until the owner installs and deploys it. Research evidence and engineering tests are not human MVP test outcomes.
 
 ## Start here

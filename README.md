@@ -1,4 +1,6 @@
 # SettleBridge
+
+[Final readiness audit, offline scorecard and stopped hosted evaluation](docs/FINAL_AI_READINESS_AUDIT.md) supersedes deployment and verification status in earlier notes.
 Independent student research prototype exploring closure of shared-expense obligations.
 Not affiliated with Google Pay and does not initiate or move money, verify banks, or change external balances.
 
@@ -9,7 +11,7 @@ Not affiliated with Google Pay and does not initiate or move money, verify banks
 - The exact audited application, core logic and test files are included, as are two minimized synthetic regression fixtures required by the tests. The original historical reports, source Git history, screenshots, private credentials and personal research evidence are retained only in the original development project. Neither of the two included JSON files is a complete historical evaluation record.
 
 ## Local verification
-Use Node.js 24.x and npm. Run npm ci, npm run lint, npm run typecheck, npm test, npm run build. Run npm start for the production build. Browser tests: start the local production server on port 3000 in one terminal, then npm run e2e in another terminal with Playwright Chromium installed or BROWSER_CHANNEL=chrome for installed Chrome.
+Use Node.js 24.x and npm. Run npm ci, npm run lint, npm run typecheck, npm test, npm run build. Run npm start for the production build. For browser tests leave port 3000 free. After building, run `npm run e2e` with Playwright Chromium installed or `BROWSER_CHANNEL=chrome` for installed Chrome. Playwright starts and stops its own loopback production server with inference disabled.
 
 ## Deployment
 Import the private repository on Vercel as Next.js; select Node.js 24.x, root directory ./, build npm run build. Set server environment AI_LIVE_ENABLED=false and do not configure any Groq key. Do not add analytics or collecting participant data by default. Test the deployed link signed out using synthetic input before inviting participants. Actual participant research, live inference and seven-day impact validation remain distinct tasks.

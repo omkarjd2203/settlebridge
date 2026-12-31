@@ -5,7 +5,7 @@ test("review summary is a user-initiated read-only handoff",async({page,context}
   await page.getByRole("button",{name:"Goa trip"}).click();
   const a = page.locator(".active-session");
   const click=(name:string)=>a.getByRole("button",{name,exact:true}).click();
-  await click("View Hotel");
+  await click("View Hotel with Aarav");
   await click("Review balance");
   await a.getByRole("radio",{name:/already paid/}).check();
   await click("Continue");
@@ -25,7 +25,9 @@ test("review summary is a user-initiated read-only handoff",async({page,context}
   expect(payload).toContain("not a payment receipt");
   await click("Copy summary");
   await expect(a.getByText("Copied. Share manually only if you choose.")).toBeVisible();
-  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(payload);
+  // Windows clipboard text uses CRLF. Textareas expose LF on every OS.
+  const clipboard = await page.evaluate(()=>navigator.clipboard.readText());
+  expect(clipboard.replaceAll("\r\n","\n")).toBe(payload);
   await expect(a.locator(".selected")).toContainText("Provisional balance ₹2,500");
 });
 

@@ -20,6 +20,7 @@ type Input = Omit<Snapshot, "answers" | "consent">;
 type Run = {
   mode: string;
   reason: string;
+  diagnostic?: string;
   model: string | null;
   analysis: Analysis;
   inclusionCorrections?: InclusionCorrection[];
@@ -116,8 +117,10 @@ export default function Blockers({
     const id = ++version.current;
     setBusy(true);
     setError("");
-    setCool(true);
-    setTimeout(() => setCool(false), 10000);
+    if (live) {
+      setCool(true);
+      setTimeout(() => setCool(false), 10000);
+    }
     const v = parsed.data;
     let next: Run;
     try {
@@ -130,7 +133,7 @@ export default function Blockers({
       const data = envelope.parse(await res.json());
       if (
         data.mode !== "deterministic_fallback" &&
-        !(res.ok && data.mode === "live_ai")
+        !(res.ok && data.mode === "live_ai" && (live || res.headers.get("X-Offline-Replay") === "true"))
       )
         throw Error();
       next = {
@@ -143,6 +146,7 @@ export default function Blockers({
               : labels[data.mode],
         inclusionCorrections: data.inclusionCorrections,
         reason: data.reason,
+        diagnostic: data.diagnostic,
         model: data.model,
         analysis: check(data.analysis, v),
       };
@@ -453,6 +457,7 @@ export default function Blockers({
                 : dirty
                   ? "answers edited"
                   : (run?.reason ?? decision),
+              diagnostic: dirty ? undefined : run?.diagnostic,
               model: dirty ? null : (run?.model ?? null),
               inclusionCorrections: dirty
                 ? undefined

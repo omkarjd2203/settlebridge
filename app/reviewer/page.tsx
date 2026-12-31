@@ -36,7 +36,7 @@ export default function Reviewer() {
           <li>Rejected: participant alias in obligation identifiers; dynamic scope allowlist added.</li>
           <li>Accepted: grounded payment report and clarification; matching remained ambiguous.</li>
         </ol>
-        <p>Input: “I sent Friend A ₹2,800 for H1.” Recorded ₹4,500. The third response asked whether the payment was already included. A separate confirmed manual preview reached ₹1,700. No live success on the current public deployment is claimed.</p>
+        <p>Input: “I sent Friend A ₹2,800 for H1.” Recorded ₹4,500. The third response asked whether the payment was already included. A separate confirmed manual preview reached ₹1,700. In a separate owner-reported hosted run, “sent” passed and “wired” fell back on evidence validation. Both kept ₹4,500. The run stopped after two requests.</p>
         <p><Link href="/reviewer/live">Open controlled LLM evaluation</Link> · <a href={source+"HOSTED_AI_REVIEW.md"}>Live evaluation setup and frozen test protocol</a></p>
         <p><a href={source+"AI_IMPLEMENTATION_EVIDENCE.md"}>Actual prompt, structured workflow and model failure log</a> · <a href={source+"HISTORICAL_GROQ_3_SANITIZED.json"}>Archived synthetic response</a> · <a href={discovery+"#ai-log"}>Discovery AI log and frozen holdout</a></p>
       </section>

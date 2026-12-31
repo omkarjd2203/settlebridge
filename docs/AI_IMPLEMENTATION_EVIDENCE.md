@@ -1,5 +1,7 @@
 # Part 5 | Actual AI workflow, corrections and model evidence
 
+> Historical snapshot. See the [final audit](FINAL_AI_READINESS_AUDIT.md) for current evidence and the [current system prompt](../lib/ai.ts). The separate hosted run stopped after two requests. No further inference is authorized.
+
 Public usability release intentionally uses deterministic rules. A private evaluation of the previous V2 code ran three genuine Groq requests on the same synthetic case. No live request was made during this update; no new authorization remains from the earlier three-request budget.
 
 ## Actual AI boundaries

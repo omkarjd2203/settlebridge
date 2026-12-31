@@ -1,0 +1,462 @@
+{
+  "mode": "OFFLINE MOCK",
+  "columns": [
+    "issue:targets",
+    "alias/paise/match/inclusion",
+    "question intents"
+  ],
+  "controls": [
+    {
+      "note": "I wired ₹2.8k to Friend A for H1.",
+      "role": "I owe money",
+      "expected": "H1 A outgoing 280000 paise, inclusion and receipt unknown",
+      "local": [
+        "other:H1",
+        "",
+        "reported payment|inclusion unknown"
+      ],
+      "mockResult": [
+        "reported payment:H1",
+        "A/280000/candidate/unknown",
+        "inclusion unknown|reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I paid ₹2.8k to Friend A for H1.",
+      "role": "I owe money",
+      "expected": "H1 A outgoing 280000 paise, inclusion and receipt unknown",
+      "local": [
+        "reported payment:H1",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "reported payment:H1",
+        "A/280000/candidate/unknown",
+        "inclusion unknown|reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I sent ₹2.8k to Friend A for H1.",
+      "role": "I owe money",
+      "expected": "H1 A outgoing 280000 paise, inclusion and receipt unknown",
+      "local": [
+        "reported payment:H1",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "reported payment:H1",
+        "A/280000/candidate/unknown",
+        "inclusion unknown|reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I remitted ₹2.8k to Friend A for H1.",
+      "role": "I owe money",
+      "expected": "H1 A outgoing 280000 paise, inclusion and receipt unknown",
+      "local": [
+        "other:H1",
+        "",
+        "reported payment|inclusion unknown"
+      ],
+      "mockResult": [
+        "reported payment:H1",
+        "A/280000/candidate/unknown",
+        "inclusion unknown|reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I transferred ₹2.8k to Friend A for H1.",
+      "role": "I owe money",
+      "expected": "H1 A outgoing 280000 paise, inclusion and receipt unknown",
+      "local": [
+        "reported payment:H1",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "reported payment:H1",
+        "A/280000/candidate/unknown",
+        "inclusion unknown|reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 but the transfer failed",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "other:H1",
+        "",
+        "other"
+      ],
+      "mockResult": "unsupported_claim",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 as a deposit",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "prior contribution:H1",
+        "",
+        "prior contribution"
+      ],
+      "mockResult": "unsupported_claim",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 on behalf of Sam",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "other:H1",
+        "",
+        "other"
+      ],
+      "mockResult": "unsupported_claim",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 or D1",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "allocation unclear:H1,D1",
+        "",
+        "allocation unclear"
+      ],
+      "mockResult": "expense_target",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 for another trip",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "other:H1",
+        "",
+        "other"
+      ],
+      "mockResult": "unsupported_claim",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800 for H1 as a refund",
+      "role": "I owe money",
+      "expected": "Reject actionable H1 repayment",
+      "local": [
+        "refund:H1",
+        "",
+        "refund"
+      ],
+      "mockResult": "unsupported_claim",
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I paid Friend A ₹2,800.",
+      "role": "I owe money",
+      "expected": "Preserve A ₹2,800 and ask allocation",
+      "local": [
+        "reported payment:",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "A/280000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I sent Friend A ₹2,800.",
+      "role": "I owe money",
+      "expected": "Preserve A ₹2,800 and ask allocation",
+      "local": [
+        "reported payment:",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "A/280000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I wired Friend A ₹2,800.",
+      "role": "I owe money",
+      "expected": "Preserve A ₹2,800 and ask allocation",
+      "local": [
+        "other:",
+        "",
+        "other"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "A/280000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Transferred ₹2.8k to Friend A.",
+      "role": "I owe money",
+      "expected": "Preserve A ₹2.8k and ask allocation",
+      "local": [
+        "attribution unclear:",
+        "",
+        "attribution unclear"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "A/280000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Gave Friend B ₹500 cash.",
+      "role": "I owe money",
+      "expected": "Preserve B ₹500 and ask allocation",
+      "local": [
+        "attribution unclear:",
+        "",
+        "attribution unclear"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "B/50000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Friend A ko 2800 bheja.",
+      "role": "I owe money",
+      "expected": "Preserve A 2800 and ask allocation",
+      "local": [
+        "reported payment:",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "A/280000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Friend B ko 500 cash diya tha.",
+      "role": "I owe money",
+      "expected": "Preserve B 500 and ask allocation",
+      "local": [
+        "reported payment:",
+        "",
+        "reported payment"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "B/50000/ambiguous/unknown",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I paid for the hotel separately.",
+      "role": "I owe money",
+      "expected": "prior contribution clarification only",
+      "local": [
+        "prior contribution:",
+        "",
+        "prior contribution"
+      ],
+      "mockResult": [
+        "prior contribution:",
+        "",
+        "prior contribution"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Paid an advance for the train.",
+      "role": "I owe money",
+      "expected": "prior contribution clarification only",
+      "local": [
+        "prior contribution:",
+        "",
+        "prior contribution"
+      ],
+      "mockResult": [
+        "prior contribution:",
+        "",
+        "prior contribution"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I didn't participate in lunch.",
+      "role": "I owe money",
+      "expected": "exclusion clarification only",
+      "local": [
+        "exclusion:",
+        "",
+        "exclusion"
+      ],
+      "mockResult": [
+        "exclusion:",
+        "",
+        "exclusion"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "The cab fare has not been finalized.",
+      "role": "I owe money",
+      "expected": "finalization unknown clarification only",
+      "local": [
+        "finalization unknown:",
+        "",
+        "finalization unknown"
+      ],
+      "mockResult": [
+        "finalization unknown:",
+        "",
+        "finalization unknown"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I paid the entire group amount.",
+      "role": "I owe money",
+      "expected": "allocation unclear clarification only",
+      "local": [
+        "allocation unclear:",
+        "",
+        "allocation unclear"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I paid one person's share.",
+      "role": "I owe money",
+      "expected": "allocation unclear clarification only",
+      "local": [
+        "allocation unclear:",
+        "",
+        "allocation unclear"
+      ],
+      "mockResult": [
+        "allocation unclear:",
+        "",
+        "allocation unclear"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I thought my previous payment was already counted.",
+      "role": "I owe money",
+      "expected": "possible duplicate clarification only",
+      "local": [
+        "possible duplicate:",
+        "",
+        "inclusion unknown"
+      ],
+      "mockResult": [
+        "possible duplicate:",
+        "",
+        "inclusion unknown"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I will pay tomorrow.",
+      "role": "I owe money",
+      "expected": "planned payment clarification only",
+      "local": [
+        "planned payment:",
+        "",
+        "planned payment"
+      ],
+      "mockResult": [
+        "planned payment:",
+        "",
+        "planned payment"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "I received a refund.",
+      "role": "I owe money",
+      "expected": "refund clarification only",
+      "local": [
+        "refund:",
+        "",
+        "refund"
+      ],
+      "mockResult": [
+        "refund:",
+        "",
+        "refund"
+      ],
+      "delta": 0,
+      "pass": true
+    },
+    {
+      "note": "Friend A claims he sent money, but I haven't checked.",
+      "role": "I am reviewing money owed to me",
+      "expected": "Ask receipt, amount and target unknown",
+      "local": [
+        "other:",
+        "",
+        "other"
+      ],
+      "mockResult": [
+        "reported payment:",
+        "",
+        "reported payment"
+      ],
+      "delta": 0,
+      "pass": true
+    }
+  ]
+}

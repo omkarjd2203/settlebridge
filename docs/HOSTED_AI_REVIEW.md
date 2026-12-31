@@ -1,5 +1,7 @@
 # Controlled hosted LLM demonstration / evaluation (not yet enabled or live-verified)
 
+> Historical snapshot. See the [final audit](FINAL_AI_READINESS_AUDIT.md) for current evidence and the [current system prompt](../lib/ai.ts). The separate hosted run stopped after two requests. No further inference is authorized.
+
 The normal public prototype is still local-rule based. See [the hosted access preflight and first blocked attempt](HOSTED_ACCESS_PREFLIGHT.md). This separate owner-issued reviewer session uses the same app screens, same server analysis route, same prompt, reference contract and evidence validation, and unchanged deterministic ledger. It is a functional code path, not a mock model. A working hosted demonstration requires owner configuration plus a fresh live authorization. Historical three requests are exhausted.
 
 ## Configuration (owner only)

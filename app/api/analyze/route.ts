@@ -2,6 +2,8 @@ import { z } from "zod";
 import { snapshot } from "../../../lib/ledger";
 import {
   envelope,
+  EvidenceError,
+  diagnostic,
   reasonCode,
   system,
   referenceContract,
@@ -16,7 +18,12 @@ import {
 import { gate } from "../../../lib/triage";
 import { liveConfigured } from "../../../lib/liveMode";
 import { approvedReviewCase } from "../../reviewCases";
-import { hostedConfig, reviewerAuthorized, reserveReview, finishReview } from "../../../lib/hostedReview";
+import {
+  hostedConfig,
+  reviewerAuthorized,
+  reserveReview,
+  finishReview,
+} from "../../../lib/hostedReview";
 
 const fail = () =>
   Response.json(
@@ -61,11 +68,13 @@ export async function POST(req: Request) {
     analysis: Analysis | null = null,
     requested = false,
     inclusionCorrections?: InclusionCorrection[],
+    detail?: z.infer<typeof diagnostic>,
   ) {
     return Response.json(
       envelope.parse({
         mode,
         reason,
+        diagnostic: detail,
         version: "2.0",
         model: requested ? model : null,
         analysis,
@@ -84,22 +93,37 @@ export async function POST(req: Request) {
     reason: z.infer<typeof reasonCode>,
     status: number,
     requested = false,
-  ) => reply("deterministic_fallback", reason, status, safeFallback(v), requested);
+    detail?: z.infer<typeof diagnostic>,
+  ) =>
+    reply(
+      "deterministic_fallback",
+      reason,
+      status,
+      safeFallback(v),
+      requested,
+      undefined,
+      detail,
+    );
   if (v.answers.length >= 6) return local("answer_limit", 200);
   if (process.env.AI_LIVE_ENABLED !== "true" || !process.env.GROQ_API_KEY)
     return local("disabled_or_missing_key", 503);
   const url = new URL(req.url);
   const hosted = hostedConfig();
-  const review = hosted && reviewerAuthorized(req, hosted) ? approvedReviewCase(v) : undefined;
+  const review =
+    hosted && reviewerAuthorized(req, hosted)
+      ? approvedReviewCase(v)
+      : undefined;
   if (hosted && reviewerAuthorized(req, hosted)) {
     if (!review) return local("review_synthetic_only", 403);
-    if (!await reserveReview(hosted, review.id)) return local("review_budget_or_stopped", 429);
+    if (!(await reserveReview(hosted, review.id)))
+      return local("review_budget_or_stopped", 429);
   } else {
     if (
       !liveConfigured() ||
       !["localhost", "127.0.0.1"].includes(url.hostname) ||
       (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
-    ) return local("private_only", 403);
+    )
+      return local("private_only", 403);
     const now = Date.now();
     recent = recent.filter((t) => now - t < 60000);
     if (recent.length >= 5 || recent.some((t) => now - t < 10000))
@@ -147,13 +171,40 @@ export async function POST(req: Request) {
     return local("malformed", 422, true);
   }
   const parsedOutput = response.safeParse(raw);
-  if (!parsedOutput.success) return local("schema", 422, true);
+  if (!parsedOutput.success) {
+    const path = parsedOutput.error.issues[0].path;
+    const detail = path.includes("source")
+      ? "invalid_source"
+      : path.includes("targets")
+        ? "expense_target"
+        : path.includes("friend")
+          ? "recipient"
+          : "schema_violation";
+    return local("schema", 422, true, review ? detail : undefined);
+  }
   try {
     const analysis = check(parsedOutput.data, v);
+    if (review) {
+      const links = analysis.candidates.map((c) => c.fact);
+      if (new Set(links).size !== links.length)
+        return local("evidence", 422, true, "duplicate_candidate");
+      for (const f of analysis.facts) {
+        const refs = f.excerpt
+          .match(/\b[A-Z]\d{1,3}\b/gi)
+          ?.map((id) => id.toUpperCase());
+        if (refs && f.targets.some((id) => !refs.includes(id)))
+          return local("evidence", 422, true, "expense_target");
+      }
+    }
     const changes = inclusionChanges(parsedOutput.data, analysis);
     // Release only after fully validated inference. Corrected outputs are
     // visible but halt the hosted run for owner inspection.
-    if (hosted && review && !changes.length) await finishReview(hosted, review.id);
+    if (hosted && review && !changes.length) {
+      if (JSON.stringify(analysis) !== JSON.stringify(parsedOutput.data))
+        return local("review_changed", 422, true, "material_change");
+      if (!(await finishReview(hosted, review.id)))
+        return local("review_budget_or_stopped", 503, true);
+    }
     return reply(
       "live_ai",
       changes.length ? "validated_with_corrections" : "validated",
@@ -162,7 +213,9 @@ export async function POST(req: Request) {
       true,
       changes.length ? changes : undefined,
     );
-  } catch {
-    return local("evidence", 422, true);
+  } catch (error) {
+    const detail =
+      error instanceof EvidenceError ? error.code : "unsupported_claim";
+    return local("evidence", 422, true, review ? detail : undefined);
   }
 }

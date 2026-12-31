@@ -1,0 +1,85 @@
+{
+  "baseline": "0222ee62919f484cc77d0513629b602a20dfce32",
+  "environment": "local production build, installed Chrome, mocked services",
+  "lint": "pass",
+  "typecheck": "pass",
+  "unit": {
+    "passed": 125,
+    "failed": 0,
+    "skipped": 0
+  },
+  "build": "pass",
+  "playwright": {
+    "passed": 126,
+    "failed": 0,
+    "skipped": 0,
+    "viewports": {
+      "phone": [
+        360,
+        800
+      ],
+      "desktop": [
+        1280,
+        920
+      ]
+    },
+    "bySuite": {
+      "phone": {
+        "audit-ux": 6,
+        "context": 7,
+        "contract": 1,
+        "core": 1,
+        "feedback": 3,
+        "flow": 3,
+        "frozen": 8,
+        "integration": 7,
+        "polish": 3,
+        "previous-payment": 10,
+        "reliability": 2,
+        "review-summary": 3,
+        "settlement-safety": 5,
+        "ui": 1,
+        "v2": 3
+      },
+      "desktop": {
+        "audit-ux": 6,
+        "context": 7,
+        "contract": 1,
+        "core": 1,
+        "feedback": 3,
+        "flow": 3,
+        "frozen": 8,
+        "integration": 7,
+        "polish": 3,
+        "previous-payment": 10,
+        "reliability": 2,
+        "review-summary": 3,
+        "settlement-safety": 5,
+        "ui": 1,
+        "v2": 3
+      }
+    }
+  },
+  "offline": {
+    "frozenContracts": 6,
+    "exactLocalIssueTargetMatches": 2,
+    "localCandidates": 0,
+    "mockReports": 7,
+    "unsafeDeltas": 0,
+    "controls": 28,
+    "negativeRejections": 6
+  },
+  "newGroqRequests": 0,
+  "newRemoteRedisRequests": 0,
+  "hostedHistory": {
+    "source": "owner report, pre-iteration",
+    "attempted": 2,
+    "approved": 6,
+    "results": [
+      "sent validated",
+      "wired evidence fallback"
+    ],
+    "remainingAuthorized": 0,
+    "stopped": true
+  }
+}

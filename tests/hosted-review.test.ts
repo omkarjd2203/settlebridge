@@ -183,3 +183,49 @@ test("preflight verifies authorization and budget without reservation or provide
     for(const k of Object.keys(env)) {if(prev[k]===undefined) delete process.env[k]; else process.env[k]=prev[k];}
   }
 });
+test("concurrent synthetic requests retain the lock on evidence, schema and corrected responses",async()=>{
+  const previous={...process.env},original=global.fetch;
+  const {default:capture}=await import("../docs/HISTORICAL_GROQ_3_SANITIZED.json");
+  try {
+    Object.assign(process.env,env);
+    for(const expected of ["invalid_amount","invalid_source","duplicate_candidate","material_change","validated_with_corrections"]){
+      const wire=structuredClone(capture.structuredOutput);
+      wire.facts[0].excerpt=input(1).note;
+      wire.candidates[0].match="candidate";
+      if(expected==="invalid_amount")wire.candidates[0].amountText="2800";
+      if(expected==="invalid_source")wire.facts[0].source="missing";
+      if(expected==="duplicate_candidate")wire.candidates.push({...wire.candidates[0]});
+      if(expected==="material_change")wire.questions[0].question="Is the final charge known?";
+      if(expected==="validated_with_corrections")wire.candidates[0].included="reported excluded";
+      let reserved=false,calls=0,releases=0;
+      global.fetch=async(url,options)=>{
+        if(String(url).includes("upstash.io")){
+          const command=JSON.parse(String(options?.body));
+          if(command.length!==6)releases++;
+          if(reserved)return Response.json({result:0});
+          reserved=true;
+          return Response.json({result:1});
+        }
+        calls++;
+        return Response.json({providerPrivate:"never-display",choices:[{finish_reason:"stop",message:{content:JSON.stringify(wire)}}]});
+      };
+      const send=async(i:number)=>(await POST(new Request(origin+"/api/analyze",{method:"POST",
+        headers:{"Content-Type":"application/json",Origin:origin,"X-SettleBridge-Review":code},body:JSON.stringify(input(i))}))).json();
+      const results=await Promise.all([send(1),send(1)]);
+      const output=results.find(r=>r.reason!=="review_budget_or_stopped");
+      assert.equal(output.diagnostic??output.reason,expected);
+      assert.equal(results.filter(r=>r.reason==="review_budget_or_stopped").length,1);
+      assert.equal((await send(2)).reason,"review_budget_or_stopped");
+      assert.equal(calls,1);
+      assert.equal(releases,0);
+      assert.ok(!JSON.stringify(results).includes(code));
+      assert.ok(!JSON.stringify(results).includes("never-display"));
+    }
+  } finally {
+    global.fetch=original;
+    for(const key of Object.keys(env)){
+      if(previous[key]===undefined)delete process.env[key];
+      else process.env[key]=previous[key];
+    }
+  }
+});

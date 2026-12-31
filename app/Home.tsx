@@ -257,6 +257,7 @@ function Session({
   opposite: OppositeBalance[];
 }) {
   const { name, canonical } = useDemoNames();
+  const reviewCode = useReviewCode();
   const demo = !!trip.scenario,
     rows = trip[direction],
     role = roles[direction === "owed" ? 0 : 1];
@@ -786,7 +787,7 @@ function Session({
                     ? "My share doesn't look right"
                     : "Their share doesn't look right",
                   "I'm not sure what is included",
-                  "Something else",
+                  "Something else" + (reviewCode ? " · Optional AI help for fictional notes" : ""),
                   "Yes, the amount is correct",
                 ][i]
               }
