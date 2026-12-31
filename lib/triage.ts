@@ -30,6 +30,9 @@ export function gate(
 export const prompts = {
   "attribution unclear":
     "Whose obligation did this transfer cover, and how were you involved?",
+  "record overlap": "Which existing record includes this transfer?",
+  "allocation choice": "Which of these expenses did the transfer cover?",
+  "incoming receipt": "Have you checked that you received this payment?",
   "reported payment": "Did the recipient confirm receiving this payment?",
   "possible duplicate":
     "Is this payment already included in the outstanding amount?",
@@ -49,7 +52,10 @@ export const prompts = {
   "no blocker": "Is there a separate balance discrepancy?",
   adjustment: "What reduction was agreed?",
 } as const;
-export type Issue = keyof typeof prompts;
+export type Issue = Exclude<
+  keyof typeof prompts,
+  "incoming receipt" | "record overlap" | "allocation choice"
+>;
 export const signals: [Issue, RegExp][] = [
   ["possible duplicate", /already|counted|duplicate|included/i],
   [

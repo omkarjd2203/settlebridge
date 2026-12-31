@@ -141,7 +141,7 @@ export default function Blockers({
           res.headers.get("X-Offline-Replay") === "true"
             ? "OFFLINE REPLAY" +
               (data.inclusionCorrections ? " · CORRECTED" : "")
-            : data.inclusionCorrections
+            : data.reason === "partial" ? "LIVE AI (Groq) · PARTIAL" : data.inclusionCorrections
               ? "LIVE AI (Groq) · CORRECTED"
               : labels[data.mode],
         inclusionCorrections: data.inclusionCorrections,
@@ -193,7 +193,7 @@ export default function Blockers({
           <p>Saved example. No live AI was used.</p>
         ) : badge.startsWith(labels.live_ai) ? (
           <p>
-            Groq interpreted your note. Verify each finding before confirming.
+            {run?.reason === "partial" ? "Only some details could be supported. Check the original note before confirming." : "Groq interpreted your note. Verify each finding before confirming."}
           </p>
         ) : null)}
       {decision === "clean" && (
@@ -326,7 +326,7 @@ export default function Blockers({
                                       .filter((c) => c.fact === f.id)
                                       .map((c) => (
                                         <p key={c.id}>
-                                          {c.kind} ·{" "}
+                                          {input.role !== "I owe money" && c.kind === "reported repayment" ? "Reported incoming payment · receipt unverified" : c.kind} ·{" "}
                                           {name(c.friend ?? "Unknown friend")}
                                           <strong>
                                             {c.amountText ?? "Unknown amount"}

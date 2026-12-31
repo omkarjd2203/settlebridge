@@ -224,9 +224,9 @@ function exactMoney(source: string, excerpt: string, text: string) {
   );
 }
 
-function inclusionEvidence(quote: string) {
+export function inclusionEvidence(quote: string) {
   if (
-    /\?|\b(?:if|maybe|unsure|unclear|unknown|whether|might|possibly|not sure|don't know|ignore|assume)\b/i.test(
+    /\?|\b(?:if|maybe|unsure|unclear|unknown|whether|might|possibly|not sure|don.t know|pata nahi[n]?|malum nahi|shayad|unsure if|thought|ignore|assume)\b/i.test(
       quote,
     )
   )
@@ -272,13 +272,22 @@ function selectQuestions(a: Analysis, v: Snapshot, proposed: Question[]) {
     // factual prompt. Never associate unrelated facts with the answer.
     const supports = (f: Analysis["facts"][number]) =>
       prompts[f.issue] === q.question ||
+      (f.issue === "allocation unclear" &&
+        f.targets.length > 1 &&
+        q.question === prompts["allocation choice"]) ||
+      (a.candidates.some(
+        (c) => c.fact === f.id && c.included === "reported included",
+      ) &&
+        q.question === prompts["record overlap"]) ||
       (f.issue === "other" &&
         transferContext(f.excerpt, v) &&
         [prompts["reported payment"], prompts["inclusion unknown"]].some(
           (p) => p === q.question,
         )) ||
       (f.issue === "reported payment" &&
-        q.question === prompts["inclusion unknown"]);
+        (q.question === prompts["inclusion unknown"] ||
+          (v.role !== "I owe money" &&
+            q.question === prompts["incoming receipt"])));
     const relevant = facts.filter(supports);
     const next: Question = relevant.length
       ? { question: q.question, facts: relevant.map((f) => f.id) }
@@ -294,7 +303,7 @@ function selectQuestions(a: Analysis, v: Snapshot, proposed: Question[]) {
 
 // An excerpt can omit the subject. Check the action against the quote,
 // then require the actor at the start of the complete source clause.
-function matchesDirection(
+export function matchesDirection(
   text: string,
   role: Snapshot["role"],
   person: string,
@@ -802,6 +811,7 @@ export const reasonCode = z.enum([
   "schema",
   "evidence",
   "review_changed",
+  "partial",
   "validated",
   "validated_with_corrections",
 ]);
@@ -865,7 +875,9 @@ export const envelope = z
   .refine(
     (v) =>
       (v.mode === "live_ai") ===
-        ["validated", "validated_with_corrections"].includes(v.reason) &&
+        ["validated", "validated_with_corrections", "partial"].includes(
+          v.reason,
+        ) &&
       (v.reason === "validated_with_corrections") ===
         !!v.inclusionCorrections &&
       (!v.inclusionCorrections ||

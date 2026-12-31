@@ -15,6 +15,11 @@ import {
   blockers,
   type Analysis,
 } from "../../../lib/ai";
+import {
+  extractionContract,
+  extractionPrompt,
+  interpret,
+} from "../../../lib/extraction";
 import { gate } from "../../../lib/triage";
 import { liveConfigured } from "../../../lib/liveMode";
 import { approvedReviewCase } from "../../reviewCases";
@@ -130,7 +135,8 @@ export async function POST(req: Request) {
       return local("cooldown", 429);
     recent.push(now);
   }
-  const { schema, response } = referenceContract(v);
+  const legacy = referenceContract(v);
+  const schema = review ? extractionContract(v).schema : legacy.schema;
   let res;
   try {
     res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -146,7 +152,7 @@ export async function POST(req: Request) {
         model,
         max_completion_tokens: 3500,
         messages: [
-          { role: "system", content: system },
+          { role: "system", content: review ? extractionPrompt : system },
           { role: "user", content: JSON.stringify(context(v)) },
         ],
         response_format: {
@@ -170,7 +176,35 @@ export async function POST(req: Request) {
   } catch {
     return local("malformed", 422, true);
   }
-  const parsedOutput = response.safeParse(raw);
+  if (hosted && review && raw?.version !== "2.0") {
+    try {
+      const { analysis, issues } = interpret(raw, v);
+      if (issues.length)
+        return reply(
+          "live_ai",
+          "partial",
+          200,
+          analysis,
+          true,
+          undefined,
+          issues[0],
+        );
+      const result = reply("live_ai", "validated", 200, analysis, true);
+      if (!(await finishReview(hosted, review.id)))
+        return local("review_budget_or_stopped", 503, true);
+      return result;
+    } catch (error) {
+      const detail =
+        error instanceof EvidenceError ? error.code : "unsupported_claim";
+      return local(
+        detail === "schema_violation" ? "schema" : "evidence",
+        422,
+        true,
+        detail,
+      );
+    }
+  }
+  const parsedOutput = legacy.response.safeParse(raw);
   if (!parsedOutput.success) {
     const path = parsedOutput.error.issues[0].path;
     const detail = path.includes("source")
