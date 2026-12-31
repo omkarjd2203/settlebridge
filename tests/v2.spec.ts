@@ -15,8 +15,8 @@ test("offline fallback, two rounds, manual correction, undo and role", async ({
     .getByLabel("What happened")
     .fill("I skipped dinner D1; prior contribution; already paid cash");
   await p.getByLabel(/I agree to send/).check();
-  await p.getByRole("button", { name: "Help me check this" }).click();
-  await expect(p.locator(".ai small")).toHaveText("Local check · no live AI");
+  await p.getByRole("button", { name: "Check with basic rules" }).click();
+  await expect(p.locator(".ai small")).toHaveText("Basic rules");
   await expect(p.locator(".ai")).toContainText("disabled or missing key");
   await expect(p.locator(".review .total")).toHaveText("₹7,000");
   await p
@@ -39,7 +39,7 @@ test("offline fallback, two rounds, manual correction, undo and role", async ({
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
   await p.keyboard.press("Escape");
-  await p.getByLabel("Continue without AI").check();
+  await p.getByLabel("Review manually").check();
   await p.getByText("Review an agreed reduction").click();
   await p.getByLabel("Affected balance").selectOption("D1");
   await p.getByLabel("Reason").selectOption("Agreed exclusion");
@@ -104,14 +104,15 @@ test("ignore late response after note edit", async ({ page: p }) => {
   await p.getByLabel("What happened").fill("I paid Friend A for hotel");
   await p.getByLabel(/I agree to send/).check();
   const req = p.waitForRequest("**/api/analyze");
-  await p.getByRole("button", { name: "Help me check this" }).click();
+  await p.getByRole("button", { name: "Check with basic rules" }).click();
   await req;
   await p.getByLabel("What happened").fill("New note");
   const done = p.waitForResponse("**/api/analyze");
   finish();
   await done;
   await p.waitForLoadState("networkidle");
-  await expect(p.locator(".ai small")).toHaveText("Not checked yet");
+  await expect(p.locator(".ai small")).toHaveCount(0);
+  await expect(p.locator(".finding")).toHaveCount(0);
   await expect(p.getByLabel(/I agree to send/)).not.toBeChecked();
 });
 test("Pondicherry clean bypass and funds do not request AI", async ({

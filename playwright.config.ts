@@ -9,6 +9,8 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       AI_LIVE_ENABLED: "false",
+      AI_TESTER_ENABLED: "false",
+      AI_TESTER_ACCESS_CODE: "",
       AI_HOSTED_REVIEW_ENABLED: "false",
       GROQ_API_KEY: "",
       UPSTASH_REDIS_REST_TOKEN: "",

@@ -777,6 +777,7 @@ export function fallbackCopy(reason: string) {
       "This protected live evaluation accepts only the listed fictional first-pass cases. " +
       basic
     );
+  if (reason === "tester_unavailable") return "This demo is unavailable, in use or already checked. "+basic;
   if (reason === "review_changed")
     return (
       "The interpretation needed correction. Controlled evaluation stopped. " +
@@ -810,6 +811,7 @@ export const reasonCode = z.enum([
   "malformed",
   "schema",
   "evidence",
+  "tester_unavailable",
   "review_changed",
   "partial",
   "validated",

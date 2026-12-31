@@ -15,7 +15,7 @@ test("identical questions keep separate obligation labels and answer history", a
     .getByLabel("What happened")
     .fill("I paid Friend A for H1; I paid Friend B for T1");
   await page.getByLabel(/I agree to send/).check();
-  await page.getByRole("button", { name: "Help me check this" }).click();
+  await page.getByRole("button", { name: "Check with basic rules" }).click();
   await page
     .getByLabel(/Question 1 · Accommodation · Did the recipient/)
     .fill("Unknown");
@@ -64,7 +64,7 @@ test("third-party transfer remains open with no change in the provisional total"
     .getByLabel("What happened")
     .fill("My brother sent Friend A ₹2,800 for H1.");
   await page.getByLabel(/I agree to send/).check();
-  await page.getByRole("button", { name: "Help me check this" }).click();
+  await page.getByRole("button", { name: "Check with basic rules" }).click();
   await expect(page.getByLabel(/Whose obligation/)).toBeVisible();
   await expect(page.locator(".review .total")).toHaveText("₹7,000");
   await expect(page.locator(".ai")).not.toContainText("ready for review");

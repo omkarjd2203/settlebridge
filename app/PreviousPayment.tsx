@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   money,
-  earlierMatchingPayment,
+  duplicateRisk, validReceiptTag,
   reviewChange,
   type ReviewChange,
   sensitive,
@@ -16,6 +16,7 @@ import {useDemoNames} from "./DemoNames";
 
 type Props = {
   trip: string;
+  group: string;
   outgoing: boolean;
   rows: Row[];
   current?: Row;
@@ -25,14 +26,16 @@ type Props = {
   corrections: Correction[];
   opposite: { row: Row; remaining: number }[];
   changeFriend: (s: string) => void;
-  save: (payment: Omit<Payment, "id">) => void;
+  save: (payment: Omit<Payment, "id">) => boolean;
   leave: (amount: number, reason: string, changes: ReviewChange[]) => void;
 };
+function futureTime(value:string){return !Number.isFinite(Date.parse(value))||Date.parse(value)>Date.now()}
 const currencyError =
   "Enter a positive rupee amount, such as ₹4,000 or 400.50, below ₹1 crore.";
 
 export default function PreviousPayment({
   trip,
+  group,
   outgoing,
   rows,
   current,
@@ -48,7 +51,10 @@ export default function PreviousPayment({
   const {name: displayName, canonical} = useDemoNames();
   const [paid, setPaid] = useState("");
   const [description, identify] = useState("");
-  const [method, setMethod] = useState("");
+  const [method, setMethod] = useState<Payment["method"]>();
+  const [paidAt,setPaidAt]=useState("");
+  const [tag,setTag]=useState("");
+  const submitted=useRef(false);
   const [allocations, allocate] = useState<Record<string, string>>({});
   const [timing, clarify] = useState("");
   const [error, warn] = useState("");
@@ -99,9 +105,11 @@ export default function PreviousPayment({
     trip,
     recipientsRows.length ? recipientsRows : matches,
   );
-  const previous = events.filter(e => e.friend === friend).sort((a,b) => Number(b.amount === amount) - Number(a.amount === amount));
-  const matching = amount && description.trim()
-    ? earlierMatchingPayment(previous, friend, amount, canonical(description)) : undefined;
+  const scope:NonNullable<Payment["scope"]>={group,direction:outgoing?"owed":"incoming"};
+  const receiptTag=tag.trim()||undefined;
+  const risk=duplicateRisk(events,{scope,friend,amount,context:canonical(description),receiptTag,paidAt:paidAt||undefined});
+  const previous=[...risk.person].sort((a,b)=>Number(risk.related.includes(b))-Number(risk.related.includes(a)));
+  const matching=risk.match;
   const priorCorrections = corrections.filter(c => rows.some(r => r.id === c.id && r.friend === friend));
   const priorRecords = rows.filter(r => r.friend === friend && r.recorded.trim());
   const oppositeMatches = opposite.filter(x => x.row.friend === friend);
@@ -127,6 +135,9 @@ export default function PreviousPayment({
     if (f.get("included") !== "yes")
       return "Check whether the payment is already counted. Only a payment left out of the recorded balance can reduce it.";
     if (matching) return "Possible duplicate: this amount and description match an earlier payment. Rewording the same payment cannot reduce the balance again.";
+    if(receiptTag&&!validReceiptTag(receiptTag))return "Use a short fictional receipt label starting with a letter, without private details.";
+    if(risk.high && (f.get("different")!=="yes"||!risk.distinguished))
+      return "Possible duplicate. Keep this unresolved unless you can identify a different payment by time or receipt label.";
     if (distinct && !f.has("distinct"))
       return "Confirm that this is a separate payment.";
     if (rest && !f.has("remainder"))
@@ -146,7 +157,13 @@ export default function PreviousPayment({
         const f = new FormData(e.currentTarget);
         const issue = problem(f);
         if (issue) return warn(issue);
-        save({
+        if(paidAt&&futureTime(paidAt))return warn("Use an actual past payment time.");
+        if(submitted.current)return;
+        submitted.current=true;
+        const accepted=save({
+          scope, method, recordedAt:new Date().toISOString(),
+          paidAt:paidAt||undefined,receiptTag,
+          separateConfirmed:risk.high?true:undefined,
           friend,
           amount,
           parts,
@@ -156,6 +173,7 @@ export default function PreviousPayment({
           confirmed: true,
           distinct: f.has("distinct"),
         });
+        if(!accepted)submitted.current=false;
       }}
     >
       <label>
@@ -206,8 +224,8 @@ export default function PreviousPayment({
             <label>
               Method (optional)
               <select
-                value={method}
-                onChange={(e) => setMethod(e.target.value)}
+                value={method??""}
+                onChange={(e) => setMethod((e.target.value||undefined) as Payment["method"])}
               >
                 <option value="">Optional</option>
                 <option>Cash</option>
@@ -233,6 +251,12 @@ export default function PreviousPayment({
             />
           </label>
           <p>No real names or payment IDs.</p>
+          <details open={risk.high}>
+            <summary>Payment details {risk.high?"· required to distinguish payments":"· optional"}</summary>
+            <label>Payment date and time<input type="datetime-local" value={paidAt} onChange={e=>setPaidAt(e.target.value)}/></label>
+            <label>Fictional receipt label<input value={tag} maxLength={24} placeholder="Blue slip" onChange={e=>setTag(e.target.value)}/></label>
+            <p>Use the payment time or a short label from your own records. Never enter a bank reference. We cannot verify it.</p>
+          </details>
           {ambiguous && (
             <label>
               Does {meal} describe the time or the expense?
@@ -316,7 +340,7 @@ export default function PreviousPayment({
               description,
               method,
               timing,
-              allocations,
+              allocations,paidAt,tag,friend,events.map(e=>e.id),
             ])}
           >
             <div className="checks">
@@ -344,15 +368,22 @@ export default function PreviousPayment({
                 <b>Check against earlier records</b>
                 {previous.map(e => (
                   <article key={e.id} className={e === matching ? "matching-payment" : ""}>
-                    <div className="line"><strong>{money(e.amount)}</strong><small>{e === matching ? "Same payment description" : e.amount === amount ? "Same amount" : "Earlier payment"}</small></div>
+                    <div className="line"><strong>{money(e.amount)}</strong><small>{e === matching ? "Matching payment details" : e.amount === amount ? "Same amount" : "Earlier payment"}</small></div>
+                    <p>{e.method??"Method unknown"} · {e.paidAt?"Paid "+e.paidAt.replace("T"," "):e.recordedAt?"Recorded "+new Date(e.recordedAt).toLocaleString("en-IN"):"Time unknown"}{e.receiptTag?" · "+e.receiptTag:""}</p>
                     <p>{displayName(e.context)} · Already applied to this local preview</p>
                     <p>{e.parts.map(p => (rows.find(r => r.id === p.id)?.label ?? "Expense") + " · " + money(p.amount)).join("; ")}</p>
                   </article>
                 ))}
                 {priorCorrections.map(c => <p key={c.id}>Agreed correction · {rows.find(r => r.id === c.id)?.label} · {money(c.amount)}</p>)}
                 {priorRecords.map(r => <p key={r.id}>{r.label} · Recorded payment note: {displayName(r.recorded)}</p>)}
-                {matching ? <p className="caution">This looks like the same payment, even if the words were reordered. It cannot be applied again. Check your earlier entry or identify a genuinely different payment.</p> :
+                {matching ? <p className="caution">This looks like the same payment. The description, time or receipt label matches an earlier entry. It cannot be applied again. Check your earlier entry or identify a genuinely different payment.</p> :
                   <p>Check the original receipts before confirming a separate payment. Do not rename the same payment to count it again.</p>}
+                {risk.high&&<fieldset>
+                  <legend>{outgoing?"Did you actually make a second Rs "+money(amount).slice(1)+" payment to "+displayName(friend)+"?":"Did you actually receive another "+money(amount)+" from "+displayName(friend)+"?"}</legend>
+                  <label><input type="radio" name="different" value="no" defaultChecked/>No, this is the same payment.</label>
+                  <label><input type="radio" name="different" value="yes" disabled={!!matching}/>{outgoing?"Yes, I made a different payment.":"Yes, I received a different payment."}</label>
+                  <p>If you can’t distinguish the records, leave this unresolved. Changing the description alone cannot reduce your balance.</p>
+                </fieldset>}
                 <label className="check distinct">
                   <input type="checkbox" name="distinct" disabled={!!matching} />I checked this is a
                   separate payment.

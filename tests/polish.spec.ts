@@ -45,12 +45,12 @@ test("fictional names cannot bypass scope and are translated to aliases before a
   await button(p,"Continue").click();
   await p.getByLabel("What happened").fill("I paid Rohan for Hotel");
   await expect(p.locator(".ai [role=alert]")).toContainText("another trip, person or expense");
-  await expect(button(p,"Help me check this")).toBeDisabled();
+  await expect(button(p,"Check with basic rules")).toBeDisabled();
   expect(body).toBeUndefined();
   await p.getByLabel("What happened").fill("I paid Aarav ₹500 for Hotel");
   await p.getByLabel(/I agree to send/).check();
-  await button(p,"Help me check this").click();
-  await expect(p.locator(".ai small")).toHaveText("Local check · no live AI");
+  await button(p,"Check with basic rules").click();
+  await expect(p.locator(".ai small")).toHaveText("Rules fallback");
   expect(body?.note).toBe("I paid Friend A ₹500 for Hotel");
   expect(body?.rows?.[0].friend).toBe("Friend A");
   await button(p,"View balance").click();

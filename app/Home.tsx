@@ -60,6 +60,7 @@ type OppositeBalance = { row: Row; remaining: number };
 import { useReviewCode } from "./AnalysisMode";
 export default function Home() {
   const reviewCode = useReviewCode();
+  const [group,setGroup]=useState("");
   const [trip, setTrip] = useState<Trip>();
   const [direction, switchTo] = useState<Direction>("owed");
   const [own, setOwn] = useState(false);
@@ -72,6 +73,7 @@ export default function Home() {
   }
   const [mode, start] = useState<Snapshot["mode"]>(paths[0]);
   function enter(next: Trip, path: Snapshot["mode"]) {
+    setGroup(crypto.randomUUID());
     setTrip(next);
     const d = next.incoming.length && !next.owed.length ? "incoming" : "owed";
     setVisited([d]);
@@ -116,7 +118,7 @@ export default function Home() {
             const opposite: OppositeBalance[] = oppositeRows.map((r, i) => ({ row: r, remaining: oppositeLines[i].remaining }));
             return <div key={d} hidden={d !== direction} inert={d !== direction}
               className={"direction-session" + (d === direction ? " active-session" : "")}>
-              <Session
+              <Session group={group}
                 trip={trip}
                 mode={mode}
                 direction={d}
@@ -242,8 +244,9 @@ function Session({
   leave,
   changeDirection,
   saveRows,
-  events, setEvents, corrections, revise, opposite,
+  group, events, setEvents, corrections, revise, opposite,
 }: {
+  group:string;
   trip: Trip;
   mode: Snapshot["mode"];
   direction: Direction;
@@ -303,8 +306,20 @@ function Session({
     ),
     [open, setOpen] = useState<string[]>([]);
   const [history, setHistory] = useState<ReviewChange[]>([]);
+  const [acknowledged,acknowledge]=useState<string[]>([]);
+  const [raised,setRaised]=useState<string[]>([]);
+  function shareState(r:Row){
+    const changes=history.filter(c=>c.rowId===r.id);
+    if(changes.some(c=>c.state==="awaiting"))return "Awaiting friend confirmation";
+    if(changes.some(c=>c.state==="proposed"))return "Needs clarification";
+    if(raised.includes(r.id))return "Needs clarification";
+    if(acknowledged.includes(r.id)||changes.some(c=>c.state==="confirmed"))return "Confirmed locally";
+    if(r.ready==="Unknown")return demo&&trips.some(t=>[...t.owed,...t.incoming].includes(r))?"Needs clarification":"Not yet confirmed";
+    return r.ready;
+  }
   const [draftChange, setDraftChange] = useState<ReviewChange>();
   function remember(changes: ReviewChange[]) {
+    setRaised(old=>old.filter(id=>!changes.some(c=>c.rowId===id&&c.state==="confirmed")));
     setHistory(old => [...old.filter(c => !changes.some(n =>
       c.state !== "confirmed" && c.kind === n.kind && c.rowId === n.rowId &&
       (n.state !== "confirmed" || n.kind === "correction" || (c.delta === n.delta && c.note === n.note)))), ...changes]);
@@ -333,6 +348,8 @@ function Session({
       return;
     setEvents([]);
     revise([]);
+    setRaised([]);
+    acknowledge([]);
     setHistory([]);
     setOpen([]);
     explain("");
@@ -450,11 +467,11 @@ function Session({
             </div>
             <DestinationPhoto trip={trip} className="detail-photo" />
           </div>
-          {current.ready === "Agreed and current"
+          {shareState(current) === "Agreed and current"
             ? <p className="status-agreed">Recorded share agreed</p>
             : <div className="clarification-card">
-                <b>{current.ready === "Funds unavailable" ? "Funds unavailable" : "Needs clarification"}</b>
-                <p>{recordedQuestion(trip, current)}</p>
+                <b>{shareState(current)}</b>
+                <p>{shareState(current)==="Confirmed locally"?"You confirmed this in the local preview only.":shareState(current)==="Not yet confirmed"?"Recorded · No discrepancy reported.":recordedQuestion(trip, current)}</p>
               </div>}
           {current.recorded && <p>Already counted · {name(current.recorded)}</p>}
           {line.remaining !== line.recorded && (
@@ -464,7 +481,7 @@ function Session({
             </div>
           )}
           <div className="detail-action">
-            <p>{current.ready === "Agreed and current" ? (direction === "owed" ? "Already paid separately or unsure about your share?" : "Already received a payment separately or unsure about their share?") : "Review the issue without changing the recorded balance."}</p>
+            <p>{!["Needs clarification","Awaiting friend confirmation"].includes(shareState(current)) ? (direction === "owed" ? "Already paid separately or unsure about your share?" : "Already received a payment separately or unsure about their share?") : "Review the issue without changing the recorded balance."}</p>
             <button className="primary" onClick={() => go(1)}>
               Review balance <ArrowRight />
             </button>
@@ -504,9 +521,7 @@ function Session({
             </p>
             {current && (
               <p>
-                {current.ready === "Unknown"
-                  ? "Share agreement unknown"
-                  : current.ready}
+                {shareState(current)}
                 {current.recorded && " · Counted: " + name(current.recorded)}
               </p>
             )}
@@ -573,10 +588,10 @@ function Session({
                     <strong>{money(r.amount)}</strong>
                   </div>
                   <div className="expense-person"><PersonAvatar person={r.friend}/><span>{name(r.friend)}{r.date && " · " + new Date(r.date + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"})}</span></div>
-                  {r.ready === "Agreed and current" ? <p className="status-agreed confirmed">Agreed amount</p> :
+                  {shareState(r) === "Agreed and current" ? <p className="status-agreed confirmed">Agreed amount</p> :
                     <div className="expense-question">
-                      <b>{r.ready === "Funds unavailable" ? "Funds unavailable" : "Needs clarification"}</b>
-                      <p>{recordedQuestion(trip, r)}</p>
+                      <b>{shareState(r)}</b>
+                      <p>{shareState(r)==="Not yet confirmed"?"Recorded · No discrepancy reported.":shareState(r)==="Confirmed locally"?"Original record unchanged.":recordedQuestion(trip, r)}</p>
                     </div>}
                   {history.some(c => c.rowId === r.id && c.state !== "confirmed") && (
                     <p className="pending-label">{history.some(c => c.rowId === r.id && c.state === "awaiting")
@@ -669,7 +684,7 @@ function Session({
                 Is this share agreed?
                 <select name="ready" defaultValue={edit.ready}>
                   {row.shape.ready.options.map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>{x==="Unknown"?"Not yet confirmed":x}</option>
                   ))}
                 </select>
               </label>
@@ -797,6 +812,12 @@ function Session({
             className="primary"
             disabled={!choice}
             onClick={() => {
+              if(current&&["excluded","share","included","issue"].includes(choice??""))
+                setRaised(old=>[...new Set([...old,current.id])]);
+              if(current&&choice==="correct"){
+                setRaised(old=>old.filter(id=>id!==current.id));
+                acknowledge(old=>[...new Set([...old,current.id])]);
+              }
               if (choice === "paid" && !adding) {
                 pick(suggestedFriend);
                 add(true);
@@ -1066,6 +1087,7 @@ function Session({
                 <div hidden={!paying}>
                   <PreviousPayment
                     key={friend}
+                    group={group}
                     trip={trip.name}
                     outgoing={direction === "owed"}
                     rows={rows}
@@ -1091,6 +1113,7 @@ function Session({
                         { id: "E" + serial, ...payment },
                       ];
                       try {
+                        if(payment.scope?.group!==group||payment.scope.direction!==direction)throw Error("Payment scope changed. Review again.");
                         reconcile(rows, next, corrections);
                         const now = new Date().toISOString();
                         const changes = payment.parts.map(p => reviewChange(rows.find(r => r.id === p.id)!,
@@ -1111,8 +1134,10 @@ function Session({
                         inc(serial + 1);
                         add(false);
                         go(3);
+                        return true;
                       } catch (x) {
                         error((x as Error).message);
+                        return false;
                       }
                     }}
                     leave={(amount, reason, changes) => {
@@ -1294,7 +1319,7 @@ function Session({
             ))}
             {rows.map(
               (r) =>
-                r.ready !== "Agreed and current" && (
+                !["Not yet confirmed","Confirmed locally","Agreed and current"].includes(shareState(r)) && (
                   <p key={r.id}>
                     {r.label} · {name(r.friend)}
                     <br />
@@ -1317,11 +1342,14 @@ function Session({
             line && current ? [line] : review.lines,
             direction === "owed",
             Boolean(conflict || recordedConflict || itemConflict || note.trim() || open.length ||
-              (!changed && choice !== "correct") || history.some(c => c.state !== "confirmed") ||
+              (!changed && choice !== "correct") || history.some(c => c.state !== "confirmed"&&scope.some(r=>r.id===c.rowId)) ||
               (line && current ? [line] : review.lines).some(l => l.readiness !== "Agreed and current") ||
               review.pending.some(n => n > 0)),
-            demo && trips.some(t => t.name === trip.name && (!current || t[direction].some(r => r.id === current.id && r.label === current.label)))
-              ? {trip: trip.name, expense: current?.label ?? "Selected direction"} : undefined,
+            {trip: trip.name,expense:current?.label??"Selected direction",custom:!demo,
+              proposals:history.filter(c=>c.state!=="confirmed"&&scope.some(r=>r.id===c.rowId)),
+              questions:scope.filter(r=>shareState(r)==="Needs clarification").map(r=>r.label),
+              prior:scope.filter(r=>r.recorded.trim()).map(r=>r.label)},
+
           )} />
           <Evaluator>
             <p>

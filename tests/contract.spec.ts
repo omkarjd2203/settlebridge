@@ -43,7 +43,7 @@ test("mocked correction is visible and leaves the recorded balance untouched", a
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("What happened").fill(input.note);
   await page.getByLabel(/I agree to send/).check();
-  await page.getByRole("button", { name: "Help me check this" }).click();
+  await page.getByRole("button", { name: "Check with basic rules" }).click();
   await expect(page.locator(".ai small")).toContainText("OFFLINE REPLAY");
   await expect(page.locator(".ai small")).toContainText("CORRECTED");
   await expect(

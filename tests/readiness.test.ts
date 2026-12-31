@@ -452,7 +452,7 @@ test("same counterparty and amount across expenses requires separate identificat
     /Possible duplicate/,
   );
   assert.equal(
-    reconcile(sample, [...events, { ...second, distinct: true }]).total,
+    reconcile(sample, [...events, { ...second, distinct: true, separateConfirmed:true, paidAt:"2025-06-05T18:32" }]).total,
     680000,
   );
   assert.throws(

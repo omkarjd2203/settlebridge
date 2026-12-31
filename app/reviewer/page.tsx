@@ -25,10 +25,11 @@ export default function Reviewer() {
         </div>
         <p>13/27 selected clearer calculation and proof or agreement on individual shares as what would have helped settle sooner. In the trip subset, 5/10 needed clarification, 6/10 found reminding awkward, and 6/10 selected calculation or agreement. These are descriptive self-reports, not causal effects.</p>
         <p>9/13 eligible share payers in the mature observation subset reported paying within seven days. That measures individual payment only, not entire group closure. Sample size, inconsistent timing answers and selection bias limit conclusions.</p>
-        <p>The archive contains 18 narratives (9 trip-specific); 14 are explicitly labelled simulated. The researcher describes AI expansion of real interviews, but original notes are unavailable. Treat labelled narratives as scenario design evidence, not verified primary interviews; the four remaining narratives are reported accounts. No names or raw survey data are published.</p>
+        <p>The archive contains 18 narratives (9 trip-specific); 14 are explicitly labelled simulated. The researcher describes AI expansion of real interviews, but original notes are unavailable. Treat labelled narratives as scenario design evidence, not verified primary interviews; the other four are unverified. No verified interviews are counted. No names or raw survey data are published.</p>
         <p><a href={source+"RESEARCH_BRIDGE_PROVISIONAL.md"}>Source audit, denominators and research-to-solution bridge</a></p>
       </section>
       <section>
+        <p>The separate supervised pilot in normal review is disabled by default. On 7cc53ff, six local Groq calls with simulated storage produced four full validations and two partial results. All six matched core facts and left balances unchanged. Hosted performance and human usability remain open.</p>
         <h2>AI evidence · historical private evaluation</h2>
         <p><strong>Public usability mode: local rules, no live model.</strong> Three genuine private requests used the same anonymous synthetic input and GPT-OSS 20B. The model was not authorized to change balances.</p>
         <ol>
@@ -42,7 +43,7 @@ export default function Reviewer() {
       </section>
       <section>
         <h2>Success and validation</h2>
-        <p><strong>North Star:</strong> percentage of eligible expenses with every required share paid within 168 hours of original addition, among expenses observed for that whole window. Baseline and lift unknown.</p>
+        <p><strong>North Star:</strong> percentage of eligible shared-expense groups fully settled within seven days of the first shared expense. Include unresolved disputes and use only mature cohorts. Baseline and lift unknown.</p>
         <p>Correct understanding → correct and agreed preview → manual check and payment/accurate recording → all-share closure. The prototype only addresses the earlier steps; no actual group settlement is measured.</p>
         <p><a href={discovery+"#kpi"}>Part 2 KPI tree</a> · <a href={source+"PART7_8_METRICS_RISKS.md"}>Part 7 definitions and Part 8 risks</a> · <a href={source+"PART6_USER_TESTING.md"}>Part 6 target-user testing protocol</a></p>
         <p>Genuine post-update human test outcomes: not verified here. Engineering and AI-assisted reviews are separate.</p>

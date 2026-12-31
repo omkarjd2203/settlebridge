@@ -18,13 +18,13 @@ for (const c of reviewCases)
     await page.getByLabel("What happened").fill(c.display);
     await page.getByLabel(/I agree to send/).check();
     const request = page.waitForRequest("**/api/analyze");
-    await button("Help me check this").click();
+    await button("Check with basic rules").click();
     const req = await request;
     expect(approvedReviewCase(snapshot.parse(req.postDataJSON()))?.id).toBe(
       c.id,
     );
     expect(req.headers()["x-settlebridge-review"]).toBeUndefined();
-    await expect(page.locator(".ai small")).toContainText("Local check");
+    await expect(page.locator(".ai small")).toContainText("Basic rules");
     await expect(page.getByText("Nothing applied.")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Evaluator view" }),

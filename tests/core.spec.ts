@@ -26,7 +26,7 @@ test("sample, manual review and fresh entry", async ({ page: p }, info) => {
   await p.getByRole("radio", { name: /Something else/ }).check();
   await p.getByRole("button", { name: "Continue" }).click();
   await expect(
-    p.getByRole("button", { name: "Help me check this" }),
+    p.getByRole("button", { name: "Check with basic rules" }),
   ).toHaveCount(0);
   await click("Review a payment");
   await p.getByLabel("Who did you pay?").selectOption("Friend A");

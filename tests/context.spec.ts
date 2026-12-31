@@ -76,12 +76,12 @@ test("Goa never nets directions and exclusion has no assumed price", async ({
   const sent = page.waitForRequest("**/api/analyze");
   await page
     .locator(".active-session .ai")
-    .getByRole("button", { name: "Help me check this" })
+    .getByRole("button", { name: "Check with basic rules" })
     .click();
   const data = (await sent).postDataJSON();
   expect(data.rows.map((r: { id: string }) => r.id)).toEqual(["D1"]);
   expect(JSON.stringify(data)).not.toContain("Goa");
-  await expect(page.locator(".active-session").locator(".ai small")).toHaveText("Local check · no live AI");
+  await expect(page.locator(".active-session").locator(".ai small")).toHaveText("Basic rules");
   await expect(page.getByText("Check the proposed reduction")).toBeVisible();
   await expect(page.locator(".active-session").getByLabel("Proposed reduction")).toHaveValue("");
   await expect(
@@ -111,7 +111,7 @@ test("Wrong trip, missing expense and foreign code stay unresolved with no analy
       page.getByRole("button", { name: "Review a payment" }),
     ).toBeHidden();
     await expect(
-      page.getByRole("button", { name: "Help me check this" }),
+      page.getByRole("button", { name: "Check with basic rules" }),
     ).toBeDisabled();
   }
   await click(page, "View balance");
@@ -171,7 +171,7 @@ test("Changing trips cancels a review even with shared H1 and Friend A", async (
   const sent = page.waitForRequest("**/api/analyze");
   await page
     .locator(".ai")
-    .getByRole("button", { name: "Help me check this" })
+    .getByRole("button", { name: "Check with basic rules" })
     .click();
   await sent;
   page.once("dialog", (d) => d.dismiss());

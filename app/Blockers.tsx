@@ -12,6 +12,7 @@ import {
   type Analysis,
   type InclusionCorrection,
 } from "../lib/ai";
+import {eligibleDemo} from "../lib/testerScope";
 import Evaluator from "./Evaluator";
 import { useLiveMode, useReviewCode } from "./AnalysisMode";
 import { useDemoNames } from "./DemoNames";
@@ -29,6 +30,14 @@ const labels = {
   live_ai: "LIVE AI (Groq)",
   deterministic_fallback: "DETERMINISTIC FALLBACK",
 };
+export function modeLabel(badge:string,run?:Pick<Run,"reason"|"model">){
+  if(badge===labels.deterministic_fallback)
+    return run?.model||run?.reason==="local_request_failed"?"Rules fallback":"Basic rules";
+  if(badge==="MANUAL REVIEW")return "Review without AI";
+  if(badge==="UNRESOLVED")return "Needs clarification";
+  if(badge.startsWith(labels.live_ai))return run?.reason==="validated"?"Live AI analysis":"Partial AI interpretation";
+  return badge;
+}
 export default function Blockers({
   keep,
   kept,
@@ -57,6 +66,8 @@ export default function Blockers({
   const live = useLiveMode();
   const reviewCode = useReviewCode();
   const {name, canonical, enabled} = useDemoNames();
+  const [tester,setTester]=useState("");
+  const [checking,setChecking]=useState(false);
   const [consent, allow] = useState(false),
     [run, setRun] = useState<Run>(),
     [answers, setAnswers] = useState<Snapshot["answers"]>([]),
@@ -75,6 +86,21 @@ export default function Blockers({
     name(s.replace(/\b[A-Z]\d{1,3}\b/g, (id) => names([id])));
   const version = useRef(0);
   const decision = gate({ ...input, answers });
+  const demoEligible=enabled&&!live&&eligibleDemo({...input,note:canonical(input.note),answers});
+  const useTester=!!tester&&demoEligible&&!run;
+  async function unlock(field:HTMLInputElement){
+    const token=field.value.trim();
+    field.value="";
+    const id=++version.current;
+    setChecking(true);allow(false);setError("");
+    try{
+      const res=await fetch("/api/tester/access",{method:"POST",cache:"no-store",redirect:"error",credentials:"omit",headers:{"X-SettleBridge-Tester":token},signal:AbortSignal.timeout(7000)});
+      if(!res.ok||(await res.json()).ok!==true)throw Error();
+      if(id===version.current){setTester(token);allow(false)}
+    }catch{
+      if(id===version.current)setError("Tester access is unavailable. Use basic rules or review manually.");
+    }finally{setChecking(false)}
+  }
   const analysis = run?.analysis;
   const items = analysis ? blockers(analysis) : [];
   const dirty = draft.some(Boolean);
@@ -88,6 +114,7 @@ export default function Blockers({
           ? "NOT RUN"
           : (run?.mode ?? "NOT RUN");
   function reset() {
+    setTester("");
     onAnswer([]);
     version.current++;
     setBusy(false);
@@ -99,7 +126,7 @@ export default function Blockers({
     setError("");
   }
   async function analyze() {
-    if (mismatch) return;
+    if (mismatch||busy||checking||!consent) return;
     const history = [
       ...answers,
       ...(analysis?.questions ?? []).map((q, i) => ({
@@ -125,15 +152,15 @@ export default function Blockers({
     let next: Run;
     try {
       const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(reviewCode ? {"X-SettleBridge-Review": reviewCode} : {}) },
+        method: "POST",redirect:"error",credentials:"omit",
+        headers: { "Content-Type": "application/json", ...(reviewCode ? {"X-SettleBridge-Review": reviewCode} : useTester?{"X-SettleBridge-Tester":tester,"X-Tester-Consent":"fictional-only"}:{}) },
         body: JSON.stringify(v),
-        signal: AbortSignal.timeout(reviewCode ? 36000 : live ? 30000 : 8000),
+        signal: AbortSignal.timeout(reviewCode||useTester ? 37000 : live ? 30000 : 8000),
       });
       const data = envelope.parse(await res.json());
       if (
         data.mode !== "deterministic_fallback" &&
-        !(res.ok && data.mode === "live_ai" && (live || res.headers.get("X-Offline-Replay") === "true"))
+        !(res.ok && data.mode === "live_ai" && (live || useTester || res.headers.get("X-Offline-Replay") === "true"))
       )
         throw Error();
       next = {
@@ -163,6 +190,7 @@ export default function Blockers({
       next.analysis.questions = [];
       next.analysis.status = "abstain";
     }
+    if(useTester){setTester("");allow(false)}
     setRun(next);
     setAnswers(history);
     setDraft([]);
@@ -172,14 +200,10 @@ export default function Blockers({
   return (
     <section className="ai">
       <h2>
-        {compact ? "Your share" : "Check a note"} {!compact && <Sparkles />}
+        {compact ? "Your share" : "Describe what happened"} {!compact && <Sparkles />}
       </h2>
-      <small role="status">{busy ? "Checking…" :
-        badge === "DETERMINISTIC FALLBACK" ? "Local check · no live AI" :
-        badge === "NOT RUN" ? "Not checked yet" :
-        badge === "MANUAL REVIEW" ? "Review without AI" :
-        badge === "UNRESOLVED" ? "Needs clarification" :
-        badge}</small>
+      {(busy||badge!=="NOT RUN")&&<small role="status">{busy?"Checking…":
+        modeLabel(badge,run)}</small>}
       {!busy &&
         (manual ? (
           <p>Analysis is off. Review changes below.</p>
@@ -209,6 +233,7 @@ export default function Blockers({
       )}
       {!compact && (
         <>
+          <p>Explain what happened. Mention the payment amount, who paid and which expense it relates to, if known.</p>
           <label>
             What happened?
             <textarea
@@ -227,7 +252,7 @@ export default function Blockers({
             />
           </label>
           <p>
-            {enabled ? "Use the fictional names shown, or anonymous labels." : "Use anonymous nicknames."} No real personal details, payment IDs, secrets or private chats.
+            {enabled ? "Use the fictional names shown, or anonymous labels." : "Use anonymous nicknames."} Never enter financial identifiers, phone numbers, UPI addresses, credentials or private messages in the note. Filters may miss private details.
           </p>
           {input.rows.length > 1 && (
             <p>
@@ -243,7 +268,7 @@ export default function Blockers({
                 setManual(e.target.checked);
               }}
             />
-            Continue without AI
+            Review manually
           </label>
           {lunch && (
             <p>
@@ -265,8 +290,17 @@ export default function Blockers({
           ))}
           {!manual && !lunch && decision === "review" && (
             <>
+              {demoEligible&&!run&&!tester&&<details className="tester-access">
+                <summary>Supervised tester access</summary>
+                <p>For authorised fictional demos only. Checking access sends no note. Edit the note to clear access.</p>
+                <form onSubmit={e=>{e.preventDefault();void unlock(e.currentTarget.elements.namedItem("tester") as HTMLInputElement)}}>
+                  <label>Tester code<input name="tester" type="password" autoComplete="off" required pattern="[a-fA-F0-9]{64}" maxLength={64} disabled={busy||checking}/></label>
+                  <button disabled={checking||busy}>{checking?"Checking access…":"Verify tester access"}</button>
+                </form>
+              </details>}
+              {useTester&&<button onClick={()=>{setTester("");allow(false)}} disabled={busy}>Use basic rules instead</button>}
               <p>
-                {live ? "Get optional AI help checking which expense and payment may be affected." :
+                {live||useTester ? "Get optional AI help checking which expense and payment may be affected." :
                   "Basic rules can flag unclear expenses or possible duplicate payments."}
               </p>
               {analysis && (
@@ -282,9 +316,10 @@ export default function Blockers({
                       <h3>
                         {analysis.status === "abstain"
                           ? "There isn’t enough information"
-                          : "What we found"}
+                          : "What the assistant understood"}
                       </h3>
                       <p className="caution">Nothing applied.</p>
+                      <p>Check these details against your own records. Keep anything uncertain open.</p>
                       {[...input.rows.map((r) => r.id), "Unassigned"].map(
                         (id) => {
                           const group = items.filter((b) =>
@@ -331,9 +366,9 @@ export default function Blockers({
                                           <strong>
                                             {c.amountText ?? "Unknown amount"}
                                           </strong>
-                                          Match · {c.match}
+                                          {c.match==="ambiguous"?"Check who paid and which expense this covers.":c.match==="possible duplicate"?"Compare with your earlier record.":"Check this against your receipt."}
                                           <br />
-                                          Already included · {c.included}
+                                          {c.included==="unknown"?"It’s unclear whether this was already counted.":c.included==="reported included"?"Reported as already counted.":"Reported as left out. Please verify."}
                                         </p>
                                       ))}
                                     <button
@@ -353,6 +388,7 @@ export default function Blockers({
                       )}
                     </>
                   )}
+                  {!!analysis.questions.length&&<h3>What’s still uncertain</h3>}
                   {analysis.questions.map((q, i) => (
                     <label key={answers.length + i}>
                       Question {answers.length + i + 1} ·{" "}
@@ -373,6 +409,8 @@ export default function Blockers({
                       />
                     </label>
                   ))}
+                  {analysis.facts.length>analysis.questions.length&&<p>Review the remaining items below or update your answers for the next basic check.</p>}
+                  <p>Next, review a payment or an agreed change below. Only your confirmation changes this preview.</p>
                   {!analysis.questions.length && (
                     <p>Review any unresolved items manually.</p>
                   )}
@@ -387,7 +425,7 @@ export default function Blockers({
                     allow(e.target.checked);
                   }}
                 />
-                {live
+                {useTester?"I agree to send this fictional note and selected demo balances to Groq for one AI analysis. No real payment data. Follow-up answers use basic rules." : live
                   ? (reviewCode ? "I agree to send the approved fictional first-pass case to Groq for AI help. Other inputs stay in local rules." : "I agree to send anonymous balances, notes, answers and confirmations to Groq for optional AI help.")
                   : "I agree to send anonymous balances, notes and answers to the SettleBridge server for a rule-based check. No live AI or GPay sync."}
               </label>
@@ -403,7 +441,7 @@ export default function Blockers({
               <button
                 className="analyze"
                 disabled={
-                  busy ||
+                  busy ||checking||
                   cool ||
                   mismatch ||
                   !consent ||
@@ -416,7 +454,7 @@ export default function Blockers({
                   ? "Analyzing…"
                   : analysis
                     ? "Update analysis"
-                    : "Help me check this"}
+                    : live||useTester?"Analyse with AI":"Check with basic rules"}
               </button>
               {cool && (
                 <p role="status">Please wait 10 seconds between checks.</p>

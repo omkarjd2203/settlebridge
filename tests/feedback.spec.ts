@@ -66,8 +66,8 @@ test("server failure falls back on-device without claiming live AI or sync", asy
   await expect(consent).toBeVisible();
   await expect(p.locator(".ai")).toContainText("rule-based check");
   await consent.check();
-  await button(p,"Help me check this").click();
-  await expect(p.locator(".ai small")).toHaveText("Local check · no live AI");
+  await button(p,"Check with basic rules").click();
+  await expect(p.locator(".ai small")).toHaveText("Rules fallback");
   await expect(p.locator(".ai")).toContainText("analysis server did not respond");
   await expect(p.locator(".ai")).toContainText("No GPay or bank sync");
   await button(p,"View balance").click();

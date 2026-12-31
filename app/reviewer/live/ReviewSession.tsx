@@ -44,7 +44,7 @@ export default function ReviewSession() {
         <p role="status">Access and counter verified · {remaining} requests available at session opening. No inference used to unlock.</p>
         <button onClick={()=>{setActive("");setRemaining(null);}}>End reviewer session</button>
         <details open><summary>Approved test cases and expected behavior</summary>
-          <p>Open the listed demo trip → expense (or review across expenses) → review balance → Something else → Continue. Use the exact note below, then give consent and select Help me check this. Start with a fresh trip each time; wait at least one minute between calls. Do not enter personal data. Stop after a fallback or corrected result.</p>
+          <p>Open the listed demo trip → expense (or review across expenses) → review balance → Something else → Continue. Use the exact note below, then give consent and select Analyse with AI. Start with a fresh trip each time; wait at least one minute between calls. Do not enter personal data. Stop after a fallback or corrected result.</p>
           <ol>{reviewCases.map(c=><li key={c.id}><strong>{c.trip} · {c.scope}</strong><p>{c.display}</p><button onClick={()=>void navigator.clipboard.writeText(c.display)}>Copy note</button><p>Expected: {c.expected}</p></li>)}</ol>
         </details>
       </>}

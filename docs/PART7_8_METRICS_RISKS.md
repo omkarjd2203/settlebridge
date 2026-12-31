@@ -1,11 +1,19 @@
 # Part 7 | Define success and measurement
 ## North Star
-**7-day full expense settlement rate** = 100 × number of eligible shared expenses whose every required share is actually paid in-app or accurately recorded as paid externally within 168 hours of original addition / number of eligible added expenses observed for the complete 168-hour window. Count each expense once, not members, transfers, review sessions or trips. Define eligibility (non-synthetic valid shared expenses, same cohort and cancellation protocol), hold out immature observations, do not reset the clock on edit, and separately report late/external recording lag. Actual payment date and recording date differ; an unverified external claim is unresolved. Report cancellations and missing outcomes rather than selectively excluding difficult expenses. Baseline unknown.
+**Percentage of eligible shared-expense groups fully settled within seven days.**
+
+Denominator — distinct real groups with their first valid shared expense in the enrolment cohort, at least two members, at least one positive inter-member obligation and 168 hours elapsed since that expense was first recorded. Exclude demos, duplicate groups and invalid records under frozen entry rules. Count each group once. Hold immature groups for later reporting. Edits never restart the clock.
+
+Numerator — denominator groups where every required share of every expense added from entry through hour 168 inclusive has verified settlement by that deadline. Count independently confirmed external payments with both payment and verification by the deadline. Keep open disputes, partial payments, missing evidence and incomplete records in the denominator as failures. Retain cancellations in cohort, require documented mutual voids and at least one genuine paid obligation. Report cancellations and delayed verification separately. Rate = 100 × numerator / denominator, undefined for an empty cohort. Baseline and lift unknown.
+
+## From prototype to outcome
+
+Measure flagged genuine ambiguities / adjudicated ambiguities, then correctly resolved / flagged true issues, correct balance explanations / attempts, willingness to seek friend confirmation / respondents, observed copies / opportunities and median verification time and steps. These are planned observation measures. Automated checks currently establish fixture behavior only. Reduced effort might support agreement and verified payments / obligations, then full group settlement. A copy proves neither sharing nor agreement. The last two outcomes need future consented longitudinal data.
 
 ## Metric tree and hypothesis
 The [existing Part 2 tree](https://gpay-customer-discovery.vercel.app/#kpi) separates understanding, confidence/agreement, readiness and completion. The interventions target the first two and accurate recording; readiness is outside scope.
 
-    7-day full expense settlement rate (actual group outcome)
+    7-day full group settlement rate (actual group outcome)
       ├── Correctly understood and agreed current obligation
       │     ├── Correct reconciliation with known facts
       │     ├── Relevant questions / appropriate abstention
@@ -21,7 +29,7 @@ The mechanism: where uncertainty blocks action, a correct explanatory preview ma
 Targets below are proposed acceptance criteria, not measured outcomes or promised production thresholds.
 | Type/metric | Calculation + population | Source / cadence | Target / interpretation |
 | --- | --- | --- | --- |
-| North Star | Definition above; entire mature eligible expense cohort | Authorized GPay group expense/payment telemetry weekly by original creation cohort; currently unavailable | Improve vs randomized holdout; no invented numeric baseline or lift |
+| North Star | Definition above; entire mature eligible group cohort | Future authorized group expense and payment records weekly by original creation cohort; currently unavailable | Improve vs randomized holdout; no invented numeric baseline or lift |
 | Review adoption | Unique eligible unclear expense reviews started / eligible unclear expenses exposed | Future aggregate events, weekly | Identify drop-off; never maximize AI calls or expose users to friction |
 | Unaided task completion | Attempts finishing valid preview or correct unresolved decision without coaching / attempted tasks | Part 6 observation per task | Proposed 3/3 on small formative round; descriptive only |
 | Correct reconciliation | Attempts with correct confirmed remainder OR correct unchanged unresolved result / attempts with adjudicated ground truth | Independent expected answer; per release | No wrong deductions in safety fixtures; test live human tasks |
@@ -38,18 +46,20 @@ Targets below are proposed acceptance criteria, not measured outcomes or promise
 | Guardrail: friction and trust | Median clicks/time vs baseline; abandonment; comprehension of local preview / participants | Formative tasks, future controlled test | No added steps for clean balances; track comprehension explicitly |
 
 ## Validation design, no causal overclaim
-First run ≥3 real tasks, record manual-vs-assistance effort and known answers. Then seek permission for a larger prospective group-level controlled trial: randomize eligible groups (not individuals within group), control sees normal workflow, treatment receives optional review. Prespecify exposure/eligibility, window, sample size using real baseline and minimum meaningful effect, and intention-to-treat analysis; report absolute percentage-point lift with uncertainty, noncompliance and harm guardrails. Track 168-hour completion only from mature original expenses and distinguish reported from verified external payments. No actual GPay telemetry or sample-size calculation exists. The current prototype can validate mechanism/proxies, not seven-day uplift.
+First run ≥3 real tasks, record manual-vs-assistance effort and known answers. Then seek permission for a larger prospective group-level controlled trial: randomize eligible groups (not individuals within group), control sees normal workflow, treatment receives optional review. Prespecify exposure/eligibility, window, sample size using real baseline and minimum meaningful effect, and intention-to-treat analysis; report absolute percentage-point lift with uncertainty, noncompliance and harm guardrails. Track 168-hour completion only for mature groups and distinguish reported from verified external payments. No actual GPay telemetry or sample-size calculation exists. The current prototype can validate mechanism/proxies, not seven-day uplift.
+
+Before assignment estimate the real group baseline. Size a two-arm proportions test for a prespecified minimum percentage-point effect, two-sided 5% significance and 80% power. Adjust for overlapping members, expected missing data and stratification by group size. Lock analysis before enrollment. Wait 168 hours after the last entry. Monitor incorrect and duplicate deductions, unsupported claims, unconfirmed changes presented as agreed, unauthorized inference and privacy leaks per exposed group. Pause on any such incident. Compare abandonment, extra steps and reported social pressure by arm against prespecified tolerances. Investigate harm before expansion.
 
 # Part 8 | Risks and mitigation register
 Ratings qualitative planning judgment, not observed incident probability. Stop immediately on financial/consent breach; disable live mode if model evidence validation, privacy or budget controls fail.
 | Risk | Priority | Implemented mitigation | Remaining action / trigger |
 | --- | --- | --- | --- |
 | Incorrect payable balance/hallucination | High | Evidence/identity/schema validation, immutable recorded ledger and paise arithmetic, explicit confirmations | Adjudicated messy examples, fail closed. Any unauthorized deduction blocks release. |
-| Duplicate external payment | High | Normalized same-person/amount text check, previous record comparison and confirmation | Text heuristic cannot identify every transaction; receipts/integration needed. Stop on discovered wrong deduction. |
+| Duplicate external payment | High | Same group, direction, person and amount across expenses. Match known records and require distinct time or receipt label plus confirmation for repeats | Text heuristic cannot identify every transaction; receipts/integration needed. Stop on discovered wrong deduction. |
 | Ambiguous actor/expense or prior inclusion | High | Allowed references, unknown/clarification, no auto-apply | Measure false positive/rejection; keep unknown until verified. |
 | Confusing local agreement with shared proof | High | Provisional copy, no bank receipt or sync, original unchanged | User tests must demonstrate comprehension; future independent consent/version conflict control before shared writeback. |
 | Privacy leakage / prompt injection | High | Consent, anonymous labels, bounded inputs, validation and no provider tools | PII filters incomplete; public live disabled; synthetic-only protected evaluation, restricted logs, expiry/retention controls. Do not share raw transcripts. |
-| Quota/cost and reliability | High | Default off, production blocked, bounded tokens, timeout and no retries | Fresh owner approval, verify free plan, authenticated reviewer access and durable atomic quota; serverless process limiter alone insufficient. |
+| Quota/cost and reliability | High | Default off, server access controls, durable atomic reservations, bounded tokens, timeout and no retries | Fresh owner approval, verify free plan, verify separate reviewer and tester access and durable atomic quotas; serverless process limiter alone insufficient. |
 | Session loss and inconsistent group state | Medium/high | Direction tabs preserve work; deliberate reset warning; optional manually copied summary | Refresh/leave lose data; local copy is not shared state. Future secure storage and versioned group approval only if required. |
 | Social pressure / visibility | Medium/high | No automated nudges, nonjudgmental states, user-initiated copy only | Monitor discomfort; no shame rankings or broad publication of debt. |
 | Added effort / low adoption | Medium | Clean/funds bypass, compact guided workflow | Compare time and help; remove steps not needed for reconciliation. |

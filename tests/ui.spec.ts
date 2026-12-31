@@ -24,7 +24,7 @@ test("Keyboard payment review, selected zero balance, export, undo and reset", a
 
   await page.getByRole("radio", { name: /Something else/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByLabel("Continue without AI").check();
+  await page.getByLabel("Review manually").check();
   await button("Review a payment").click();
   await page.getByLabel("How much did you pay?").fill("200.25");
   await page.getByLabel("Identify").fill("Saturday cash");

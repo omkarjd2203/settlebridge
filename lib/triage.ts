@@ -76,7 +76,7 @@ export const signals: [Issue, RegExp][] = [
   ],
   [
     "agreement unclear",
-    /\b(?:wrong split|split (?:wrong|galat|incorrect)|share (?:wrong|galat|incorrect)|hisab galat|hisaab galat)\b/i,
+    /\b(?:disagree with (?:my |the )?(?:share|split)|share doesn.t look right|share (?:is )?(?:too high|too low|unfair|incorrect|wrong)|wrong split|split (?:wrong|galat|incorrect)|share (?:wrong|galat|incorrect)|hisab galat|hisaab galat)\b/i,
   ],
   ["refund", /refund/i],
   ["planned payment", /\bwill\b|tomorrow|plan/i],

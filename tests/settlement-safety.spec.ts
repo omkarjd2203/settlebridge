@@ -24,7 +24,7 @@ test.beforeEach(async({page})=>{await page.goto("/")});
 test("reworded payment is blocked and earlier evidence appears beside distinct confirmation",async({page:p})=>{
   await start(p,"Goa","Hotel");
   await fill(p,"1000","UPI Monday");
-  await button(p,"Apply to preview").click();
+  await button(p,"Apply to preview").evaluate(el=>{(el as HTMLElement).click();(el as HTMLElement).click()});
   await expect(active(p).locator(".selected")).toContainText("Provisional balance ₹2,500");
   await expect(active(p).locator(".review .total")).toHaveText("₹3,400");
   await expect(active(p).locator(".context")).toHaveCount(0);
@@ -32,6 +32,13 @@ test("reworded payment is blocked and earlier evidence appears beside distinct c
   await button(p,"Return to expense").click();
   await button(p,"Review balance").click();
   await button(p,"Continue").click();
+  for(const description of ["Mon UPI","GPay Monday","UPI Monday night","changed description"]){
+    await fill(p,"1000",description);
+    await expect(active(p).getByText(/Did you actually make a second Rs 1,000 payment to Aarav/)).toBeVisible();
+    await button(p,"Apply to preview").click();
+    await expect(active(p).locator(".payment [role=alert]")).toContainText("Possible duplicate");
+    await expect(active(p).locator(".review .total")).toHaveText("₹3,400");
+  }
   await fill(p,"1000","Monday UPI");
   const earlier=active(p).locator(".duplicate-review");
   await expect(earlier).toContainText("₹1,000");
@@ -43,6 +50,14 @@ test("reworded payment is blocked and earlier evidence appears beside distinct c
   await expect(active(p).locator(".review .total")).toHaveText("₹3,400");
   await fill(p,"1000","UPI Tuesday");
   await expect(active(p).getByLabel(/separate payment/)).toBeEnabled();
+  await active(p).getByLabel(/separate payment/).check();
+  await button(p,"Apply to preview").click();
+  await expect(active(p).locator(".payment [role=alert]")).toContainText("Possible duplicate");
+  await expect(active(p).locator(".review .total")).toHaveText("₹3,400");
+  await active(p).getByLabel("Fictional receipt label").fill("Blue slip");
+  await expect(active(p).getByLabel(/I confirm/)).not.toBeChecked();
+  await fill(p,"1000","UPI Tuesday");
+  await active(p).getByLabel(/Yes, I made a different payment/).check();
   await active(p).getByLabel(/separate payment/).check();
   await button(p,"Apply to preview").click();
   await expect(active(p).locator(".selected")).toContainText("Provisional balance ₹1,500");

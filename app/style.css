@@ -1399,3 +1399,8 @@ h2,h3 { font-weight: 600; }
 .controlled-review form { display: grid; gap: 12px; }
 .controlled-review details { margin-top: 14px; }
 .controlled-review li { border-top: 1px solid var(--line); padding: 8px 0; }
+
+.tester-access, .duplicate-review { overflow-wrap:anywhere; min-width:0 }
+.duplicate-review input[type=radio]{width:auto;flex-shrink:0}
+.payment input[type=datetime-local]{max-width:100%;min-width:0}
+.tester-access summary:focus-visible{outline:3px solid currentColor}

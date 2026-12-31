@@ -21,7 +21,8 @@ test("reordered or reformatted payment description cannot be applied even with d
 test("genuinely different same-amount payment requires distinct confirmation", () => {
   const second = {...first,id:"E2",context:"UPI Tuesday"};
   assert.throws(()=>reconcile(sample,[first,second]),/Possible duplicate/);
-  assert.equal(reconcile(sample,[first,{...second,distinct:true}]).total,500000);
+  assert.throws(()=>reconcile(sample,[first,{...second,distinct:true}]),/Possible duplicate/);
+  assert.equal(reconcile(sample,[first,{...second,distinct:true,separateConfirmed:true,receiptTag:"blue slip"}]).total,500000);
 });
 test("matching payment text and amount do not merge unrelated counterparties or amount",()=>{
   const separate = {...first,id:"E2",friend:"Friend B",parts:[{id:"T1",amount:100000}]};

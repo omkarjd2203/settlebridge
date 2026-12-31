@@ -43,6 +43,11 @@ export const row = z.strictObject({
     "Funds unavailable",
   ]),
 });
+const tagKey=(text:string)=>text.normalize("NFKC").toLowerCase().replace(/\b(?:google\s*pay|gpay)\b/g,"upi").replace(/\bgrey\b/g,"gray").replace(/\bcolour\b/g,"color").replace(/[^a-z0-9]/g,"");
+export function validReceiptTag(value:string){
+ return /^[a-z][a-z0-9 ._-]{2,23}$/i.test(value) && !sensitive(value) &&
+   tagKey(value).length>=3 && !/\d{5}/.test(tagKey(value)) && !/^(?:none|unknown|upi|cash|gpay|receipt|test|na)$/.test(tagKey(value));
+}
 const event = z.strictObject({
   id,
   friend,
@@ -52,6 +57,12 @@ const event = z.strictObject({
   excluded: z.literal(true),
   confirmed: z.literal(true),
   distinct: z.boolean(),
+  scope: z.strictObject({ group: z.uuid(), direction: z.enum(["owed","incoming"]) }).optional(),
+  method: z.enum(["UPI","Cash","Bank transfer","Other"]).optional(),
+  recordedAt: z.iso.datetime().optional(),
+  paidAt: z.iso.datetime({local:true,precision:-1}).refine(s => !s.endsWith("Z") && Date.parse(s)<=Date.now()).optional(),
+  receiptTag: safe(24).refine(validReceiptTag).optional(),
+  separateConfirmed: z.literal(true).optional(),
   parts: z.array(z.strictObject({ id, amount })).min(1).max(10),
 });
 export type Row = z.infer<typeof row>;
@@ -59,7 +70,9 @@ export type Payment = z.infer<typeof event>;
 // Descriptions identify a payment only within a recipient and amount. Formatting
 // and reordered words must not create a new payment identity.
 export function paymentDescriptionKey(text: string) {
-  const normalized = text.normalize("NFKC").toLowerCase();
+  const normalized = text.normalize("NFKC").toLowerCase()
+    .replace(/\b(?:gpay|google\s*pay)\b/g,"upi")
+    .replace(/\b(mon|tue|wed|thu|fri|sat|sun)\b/g,d=>({mon:"monday",tue:"tuesday",wed:"wednesday",thu:"thursday",fri:"friday",sat:"saturday",sun:"sunday"}[d]??d));
   const words = normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
   const filler = new Set(["i", "we", "on", "via", "by", "through", "paid", "sent", "received", "payment", "the", "a"]);
   const meaningful = words.filter(word => !filler.has(word));
@@ -77,6 +90,21 @@ export function earlierMatchingPayment(
     samePaymentDescription(e.context, context));
 }
 
+
+type PaymentIdentity = Pick<Payment,"friend"|"amount"|"context"|"scope"|"receiptTag"|"paidAt">;
+function sameScope(a: PaymentIdentity,b: PaymentIdentity){
+ return a.scope?.group===b.scope?.group && a.scope?.direction===b.scope?.direction;
+}
+// An event belongs to one session ledger. A row allocation never changes its identity.
+export function duplicateRisk(events:Payment[], next:PaymentIdentity){
+ const person=events.filter(e=>sameScope(e,next)&&e.friend===next.friend);
+ const sameTag=(e:Payment)=>!!next.receiptTag&&!!e.receiptTag&&tagKey(next.receiptTag)===tagKey(e.receiptTag);
+ const related=person.filter(e=>e.amount===next.amount||sameTag(e));
+ const match=related.find(e=>sameTag(e)|| (!!next.paidAt&&next.paidAt===e.paidAt) ||
+    (next.context.trim()&&samePaymentDescription(e.context,next.context)));
+ return {person,related,match,high:related.length>0,
+   distinguished:!match&&!!(next.paidAt||next.receiptTag)};
+}
 
 export const correction = z.strictObject({
   id,
@@ -120,11 +148,13 @@ export function reconcile(
     if (!event.safeParse(e).success || used.has(e.id))
       throw Error("Check payment details and confirmations.");
     used.add(e.id);
-    if (earlierMatchingPayment(prior, e.friend, e.amount, e.context))
-      throw Error("Possible duplicate. An earlier payment has the same amount and description. Rewording is not a separate payment.");
+    if(prior.length&&!sameScope(prior[0],e))throw Error("Review only one group and direction at a time.");
+    const risk=duplicateRisk(prior,e);
+    if(risk.match)throw Error("Possible duplicate. This payment matches an earlier record.");
+    if(risk.high&&(!e.distinct||!e.separateConfirmed||!risk.distinguished))
+      throw Error("Possible duplicate. Confirm a different payment with its date and time or separate receipt label.");
     if (
-      (prior.some(p => p.friend === e.friend && p.amount === e.amount) ||
-        e.parts.some((p) => revised.has(p.id)) ||
+      (e.parts.some((p) => revised.has(p.id)) ||
         rows.some((r) => r.friend === e.friend && r.recorded.trim())) &&
       !e.distinct
     )

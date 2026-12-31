@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Copy } from "lucide-react";
 
 export default function ReviewSummary({ text }: { text: string }) {
+  const feedback=useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState("");
   const [manual, setManual] = useState(false);
@@ -14,7 +15,7 @@ export default function ReviewSummary({ text }: { text: string }) {
         Text to copy
         <textarea value={text} ref={field} readOnly rows={10} />
       </label>
-      <button type="button" onClick={async () => {
+      <button type="button" aria-describedby={feedback} onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
           setCopied(text);
@@ -26,7 +27,7 @@ export default function ReviewSummary({ text }: { text: string }) {
           setManual(true);
         }
       }}><Copy /> Copy summary</button>
-      <p role="status">{copied === text ? "Copied. Share manually only if you choose." : manual ? "Select and copy the text to share it yourself." : ""}</p>
+      <p id={feedback} role="status" aria-live="polite">{copied === text ? "Copied. Share manually only if you choose." : manual ? "Copy failed. Select the summary and copy it manually." : ""}</p>
     </details>
   );
 }

@@ -153,8 +153,8 @@ test("Evidence and export are separate from the consumer journey", async ({
   await next(page, /not sure/);
   await page.getByLabel("What happened").fill("I paid Friend A for the hotel");
   await page.getByLabel(/I agree to send/).check();
-  await button(page, "Help me check this").click();
-  await expect(page.locator(".ai small")).toHaveText("Local check · no live AI");
+  await button(page, "Check with basic rules").click();
+  await expect(page.locator(".ai small")).toHaveText("Basic rules");
   await expect(page.locator(".ai pre")).toBeHidden();
   await readable(page);
   await button(page, "Evaluator view").click();
