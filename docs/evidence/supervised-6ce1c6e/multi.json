@@ -1,0 +1,85 @@
+{
+  "id": "multi",
+  "expected": "Separate repayment, exclusion and finalization; grounded targets; no assumed adjustments.",
+  "scopePaise": 440000,
+  "before": [
+    "₹4,400"
+  ],
+  "after": [
+    "₹4,400"
+  ],
+  "unchanged": true,
+  "mode": "Live AI analysis",
+  "apiStatus": 200,
+  "reason": "validated",
+  "execution": "live_ai",
+  "match": "Core fields match • inspect meaning",
+  "elapsed": 1711,
+  "quota": {
+    "used": 3,
+    "active": false
+  },
+  "analysis": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹1,000 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "I didn't eat dinner for D1.",
+        "issue": "exclusion",
+        "targets": [
+          "D1"
+        ]
+      },
+      {
+        "id": "F3",
+        "source": "note",
+        "excerpt": "The cab fare is pending for C1.",
+        "issue": "finalization unknown",
+        "targets": [
+          "C1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "fact": "F1",
+        "amountText": "₹1,000",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which item and reduction did everyone agree to exclude?",
+        "facts": [
+          "F2"
+        ]
+      },
+      {
+        "question": "Is the final charge known?",
+        "facts": [
+          "F3"
+        ]
+      }
+    ]
+  }
+}

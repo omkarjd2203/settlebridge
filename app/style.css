@@ -1404,3 +1404,6 @@ h2,h3 { font-weight: 600; }
 .duplicate-review input[type=radio]{width:auto;flex-shrink:0}
 .payment input[type=datetime-local]{max-width:100%;min-width:0}
 .tester-access summary:focus-visible{outline:3px solid currentColor}
+
+.replay pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: var(--tint); border-radius: 12px; font-size: .875rem; }
+.replay summary { padding: 12px 0; }

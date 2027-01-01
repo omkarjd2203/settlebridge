@@ -1,0 +1,11 @@
+{
+  "time": "2026-12-31T10:50:40.812Z",
+  "attempts": 6,
+  "calls": 6,
+  "final": {
+    "used": 6,
+    "active": false
+  },
+  "exhaustedAccess": 403,
+  "disabledAccess": 403
+}

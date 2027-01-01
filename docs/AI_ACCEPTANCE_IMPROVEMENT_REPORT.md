@@ -1,3 +1,5 @@
+> Historical release notes. See the [graduation guide](REVIEWER_GUIDE.md) for current results and public replay. Access controls apply to new inference only.
+
 # SettleBridge • AI acceptance improvement
 
 ## Decision

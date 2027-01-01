@@ -1,0 +1,30 @@
+{
+  "started": "2026-12-31T10:50:39.608Z",
+  "idx": 6,
+  "status": 200,
+  "providerMs": 911,
+  "model": "openai/gpt-oss-20b",
+  "tokens": {
+    "input": 769,
+    "output": 493,
+    "total": 1262
+  },
+  "diagnostic": [
+    "direction"
+  ],
+  "observations": [
+    {
+      "source": "note",
+      "excerpt": "Friend A says they sent me ₹2,800 for H1 but I haven't checked receipt.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend A",
+      "amountText": "₹2,800",
+      "targets": [
+        "H1"
+      ],
+      "uncertain": true,
+      "alternatives": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "started": "2026-12-31T10:46:22.693Z",
+  "idx": 2,
+  "status": 200,
+  "providerMs": 753,
+  "model": "openai/gpt-oss-20b",
+  "tokens": {
+    "input": 752,
+    "output": 320,
+    "total": 1072
+  },
+  "diagnostic": [],
+  "observations": [
+    {
+      "source": "note",
+      "excerpt": "I wired Friend A ₹2,800 for H1.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend A",
+      "amountText": "₹2,800",
+      "targets": [
+        "H1"
+      ],
+      "uncertain": false,
+      "alternatives": false
+    }
+  ]
+}

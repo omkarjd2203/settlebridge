@@ -1,3 +1,5 @@
+> Historical release notes. See the [graduation guide](REVIEWER_GUIDE.md) for current results and public replay. Access controls apply to new inference only.
+
 # Hosted reviewer access preflight (after deployed commit 074aaf7)
 
 Observed on the hosted reviewer route: the first attempted synthetic case (Kasol Accommodation, ₹4,500 recorded, "I sent Aarav ₹2,800 for H1.") produced DETERMINISTIC FALLBACK with reason private_only, model=null, no candidate, no agreed corrections, no confirmed payments, no balance deduction. The actual provider call is downstream of this access gate in source. The five other cases were not attempted. The original six-slot Groq budget was not consumed according to the code path; Redis and account billing counters were not independently read at this time.

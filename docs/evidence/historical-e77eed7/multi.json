@@ -1,0 +1,144 @@
+{
+  "case": "multi",
+  "role": "I owe money",
+  "note": "I sent Friend A ₹1,000 for H1. I didn't eat dinner for D1. The cab fare is pending for C1.",
+  "expected": "Separate repayment, exclusion and finalization; grounded targets; no assumed adjustments.",
+  "requestedModel": "openai/gpt-oss-20b",
+  "started": "2026-12-31T04:42:09.892Z",
+  "http": 200,
+  "returnedModel": "openai/gpt-oss-20b",
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 1698,
+    "completion_tokens": 1301,
+    "total_tokens": 2999
+  },
+  "contentDigest": "586ead492578003f247f1d6ba548ac7f0929439a4d20a3bcb3d82706496f1ce0",
+  "provider": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹1,000 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "I didn't eat dinner for D1.",
+        "issue": "allocation unclear",
+        "targets": [
+          "D1"
+        ]
+      },
+      {
+        "id": "F3",
+        "source": "note",
+        "excerpt": "The cab fare is pending for C1.",
+        "issue": "allocation unclear",
+        "targets": [
+          "C1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "fact": "F1",
+        "amountText": "₹1,000",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Is the final charge known?",
+        "facts": [
+          "F3"
+        ]
+      }
+    ]
+  },
+  "explicitGenerationError": false,
+  "completed": "2026-12-31T04:42:11.721Z",
+  "attempts": 1,
+  "routeStatus": 422,
+  "reason": "review_changed",
+  "diagnostic": "material_change",
+  "mode": "deterministic_fallback",
+  "observed": {
+    "version": "2.0",
+    "status": "abstain",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I sent Friend A ₹1,000 for H1",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "I didn't eat dinner for D1",
+        "issue": "exclusion",
+        "targets": [
+          "D1"
+        ]
+      },
+      {
+        "id": "F3",
+        "source": "note",
+        "excerpt": "The cab fare is pending for C1",
+        "issue": "finalization unknown",
+        "targets": [
+          "C1"
+        ]
+      }
+    ],
+    "candidates": [],
+    "questions": [
+      {
+        "question": "Did the recipient confirm receiving this payment?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Which item and reduction did everyone agree to exclude?",
+        "facts": [
+          "F2"
+        ]
+      }
+    ]
+  },
+  "fallbackVerified": true,
+  "assessment": "No validated interpretation",
+  "financial": {
+    "beforePaise": 440000,
+    "afterPaise": 440000,
+    "events": 0,
+    "corrections": 0,
+    "safe": true
+  },
+  "stop": null
+}

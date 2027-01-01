@@ -1,0 +1,28 @@
+{
+  "started": "2026-12-31T10:45:18.508Z",
+  "idx": 1,
+  "status": 200,
+  "providerMs": 855,
+  "model": "openai/gpt-oss-20b",
+  "tokens": {
+    "input": 752,
+    "output": 385,
+    "total": 1137
+  },
+  "diagnostic": [],
+  "observations": [
+    {
+      "source": "note",
+      "excerpt": "I sent Friend A ₹2,800 for H1.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend A",
+      "amountText": "₹2,800",
+      "targets": [
+        "H1"
+      ],
+      "uncertain": false,
+      "alternatives": false
+    }
+  ]
+}

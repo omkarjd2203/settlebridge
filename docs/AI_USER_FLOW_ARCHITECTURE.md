@@ -1,3 +1,5 @@
+> Historical release notes. See the [graduation guide](REVIEWER_GUIDE.md) for current results and public replay. Access controls apply to new inference only.
+
 # Supervised note analysis in ordinary review
 
 Public use defaults to manual review or basic rules. A clean balance skips extraction. A user with a discrepancy can open Review balance → Something else → Continue and describe it. A neutral custom balance has no automatic referral. The pilot is off by default. Only unmodified fictional demo rows for one trip and direction qualify. Follow-up answers, recorded edits, previous actions and custom balances stay out of tester inference.

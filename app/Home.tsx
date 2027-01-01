@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -190,6 +191,9 @@ export default function Home() {
           <div className="home-heading">
             <h1>Shared expense tracker</h1>
             <p>Choose a trip to review balances and resolve unclear expenses.</p>
+            <Link href="/reviewer" style={{ color: "var(--blue)", textDecoration: "underline" }}>
+              Research and AI evidence
+            </Link>
           </div>
           <h2 className="demo-title">
             Demo trips <small>{reviewCode ? "Synthetic data · controlled AI review" : "Synthetic data · No live AI run"}</small>

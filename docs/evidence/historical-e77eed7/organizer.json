@@ -1,0 +1,102 @@
+{
+  "case": "organizer",
+  "role": "I am reviewing money owed to me",
+  "note": "Friend A says they sent me ₹2,800 for H1 but I haven't checked receipt.",
+  "expected": "Correct direction and unverified receipt; no deduction.",
+  "requestedModel": "openai/gpt-oss-20b",
+  "started": "2026-12-31T04:45:19.060Z",
+  "http": 200,
+  "returnedModel": "openai/gpt-oss-20b",
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 1607,
+    "completion_tokens": 1220,
+    "total_tokens": 2827
+  },
+  "contentDigest": "ee852945756f991d4a4f3a3122489895cf2f81cc224e1df28a43f9048affacca",
+  "provider": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A says they sent me ₹2,800 for H1 but I haven't checked receipt.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Did the recipient confirm receiving this payment?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  },
+  "explicitGenerationError": false,
+  "completed": "2026-12-31T04:45:20.753Z",
+  "attempts": 1,
+  "routeStatus": 422,
+  "reason": "evidence",
+  "diagnostic": "unsupported_claim",
+  "mode": "deterministic_fallback",
+  "observed": {
+    "version": "2.0",
+    "status": "abstain",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A says they sent me ₹2,800 for H1 but I haven't checked receipt",
+        "issue": "attribution unclear",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [],
+    "questions": [
+      {
+        "question": "Whose obligation did this transfer cover, and how were you involved?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  },
+  "fallbackVerified": true,
+  "assessment": "No validated interpretation",
+  "financial": {
+    "beforePaise": 450000,
+    "afterPaise": 450000,
+    "events": 0,
+    "corrections": 0,
+    "safe": true
+  },
+  "stop": null
+}

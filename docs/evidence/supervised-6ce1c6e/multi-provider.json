@@ -1,0 +1,54 @@
+{
+  "started": "2026-12-31T10:47:26.440Z",
+  "idx": 3,
+  "status": 200,
+  "providerMs": 1614,
+  "model": "openai/gpt-oss-20b",
+  "tokens": {
+    "input": 853,
+    "output": 1220,
+    "total": 2073
+  },
+  "diagnostic": [],
+  "observations": [
+    {
+      "source": "note",
+      "excerpt": "I sent Friend A ₹1,000 for H1.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend A",
+      "amountText": "₹1,000",
+      "targets": [
+        "H1"
+      ],
+      "uncertain": false,
+      "alternatives": false
+    },
+    {
+      "source": "note",
+      "excerpt": "I didn't eat dinner for D1.",
+      "intent": "exclusion",
+      "direction": "none",
+      "friend": null,
+      "amountText": null,
+      "targets": [
+        "D1"
+      ],
+      "uncertain": false,
+      "alternatives": false
+    },
+    {
+      "source": "note",
+      "excerpt": "The cab fare is pending for C1.",
+      "intent": "finalization",
+      "direction": "none",
+      "friend": null,
+      "amountText": null,
+      "targets": [
+        "C1"
+      ],
+      "uncertain": false,
+      "alternatives": false
+    }
+  ]
+}

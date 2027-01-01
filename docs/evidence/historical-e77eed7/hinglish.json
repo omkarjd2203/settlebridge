@@ -1,0 +1,164 @@
+{
+  "case": "hinglish",
+  "role": "I owe money",
+  "note": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted. Friend B ko ₹500 cash diya, D1 ya T1.",
+  "expected": "Separate reported transfers; uncertain inclusion and allocation; no inferred allocation.",
+  "requestedModel": "openai/gpt-oss-20b",
+  "started": "2026-12-31T04:43:12.750Z",
+  "http": 200,
+  "returnedModel": "openai/gpt-oss-20b",
+  "finish": "stop",
+  "usage": {
+    "prompt_tokens": 1682,
+    "completion_tokens": 2093,
+    "total_tokens": 3775
+  },
+  "contentDigest": "b4b4ebafe83b275b2fa87484b150444fc7a0a6843ece35fbb55565898036baae",
+  "provider": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "Friend B ko ₹500 cash diya, D1 ya T1.",
+        "issue": "allocation unclear",
+        "targets": []
+      }
+    ],
+    "candidates": [
+      {
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "fact": "F2",
+        "amountText": "₹500",
+        "friend": "Friend B",
+        "method": "cash",
+        "kind": "reported repayment",
+        "match": "ambiguous",
+        "included": "unknown",
+        "reason": "multiple possibilities",
+        "targets": []
+      }
+    ],
+    "questions": [
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Which expense and friend does this relate to?",
+        "facts": [
+          "F2"
+        ]
+      }
+    ]
+  },
+  "explicitGenerationError": false,
+  "completed": "2026-12-31T04:43:15.224Z",
+  "attempts": 1,
+  "routeStatus": 422,
+  "reason": "evidence",
+  "diagnostic": "inclusion",
+  "mode": "deterministic_fallback",
+  "observed": {
+    "version": "2.0",
+    "status": "abstain",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted",
+        "issue": "possible duplicate",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted",
+        "issue": "allocation unclear",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F3",
+        "source": "note",
+        "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F4",
+        "source": "note",
+        "excerpt": "Friend B ko ₹500 cash diya, D1 ya T1",
+        "issue": "allocation unclear",
+        "targets": [
+          "T1",
+          "D1"
+        ]
+      },
+      {
+        "id": "F5",
+        "source": "note",
+        "excerpt": "Friend B ko ₹500 cash diya, D1 ya T1",
+        "issue": "reported payment",
+        "targets": [
+          "T1",
+          "D1"
+        ]
+      }
+    ],
+    "candidates": [],
+    "questions": [
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Which expense and friend does this relate to?",
+        "facts": [
+          "F2"
+        ]
+      }
+    ]
+  },
+  "fallbackVerified": true,
+  "assessment": "No validated interpretation",
+  "financial": {
+    "beforePaise": 700000,
+    "afterPaise": 700000,
+    "events": 0,
+    "corrections": 0,
+    "safe": true
+  },
+  "stop": null
+}

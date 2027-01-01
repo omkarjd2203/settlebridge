@@ -1,0 +1,48 @@
+{
+  "id": "organizer",
+  "expected": "Correct direction and unverified receipt; no deduction.",
+  "scopePaise": 450000,
+  "before": [
+    "Hotel · AaravRecorded ₹4,500Confirmed repayment ₹0Provisional balance ₹4,500",
+    "₹6,650"
+  ],
+  "after": [
+    "Hotel · AaravRecorded ₹4,500Confirmed repayment ₹0Provisional balance ₹4,500",
+    "₹6,650"
+  ],
+  "unchanged": true,
+  "mode": "Rules fallback",
+  "apiStatus": 422,
+  "reason": "evidence",
+  "execution": "deterministic_fallback",
+  "match": "No validated interpretation",
+  "elapsed": 1015,
+  "quota": {
+    "used": 6,
+    "active": false
+  },
+  "analysis": {
+    "version": "2.0",
+    "status": "abstain",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A says they sent me ₹2,800 for H1 but I haven't checked receipt",
+        "issue": "attribution unclear",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [],
+    "questions": [
+      {
+        "question": "Whose obligation did this transfer cover, and how were you involved?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  }
+}

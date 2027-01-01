@@ -1,0 +1,44 @@
+{
+  "started": "2026-12-31T10:48:30.843Z",
+  "idx": 4,
+  "status": 200,
+  "providerMs": 1311,
+  "model": "openai/gpt-oss-20b",
+  "tokens": {
+    "input": 837,
+    "output": 808,
+    "total": 1645
+  },
+  "diagnostic": [
+    "material_change"
+  ],
+  "observations": [
+    {
+      "source": "note",
+      "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend A",
+      "amountText": "₹2,800",
+      "targets": [
+        "H1"
+      ],
+      "uncertain": true,
+      "alternatives": false
+    },
+    {
+      "source": "note",
+      "excerpt": "Friend B ko ₹500 cash diya, D1 ya T1.",
+      "intent": "payment",
+      "direction": "outgoing",
+      "friend": "Friend B",
+      "amountText": "₹500",
+      "targets": [
+        "D1",
+        "T1"
+      ],
+      "uncertain": true,
+      "alternatives": true
+    }
+  ]
+}

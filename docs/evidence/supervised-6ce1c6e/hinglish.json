@@ -1,0 +1,92 @@
+{
+  "id": "hinglish",
+  "expected": "Separate reported transfers; uncertain inclusion and allocation; no inferred allocation.",
+  "scopePaise": 700000,
+  "before": [
+    "₹7,000"
+  ],
+  "after": [
+    "₹7,000"
+  ],
+  "unchanged": true,
+  "mode": "Partial AI interpretation",
+  "apiStatus": 200,
+  "reason": "partial",
+  "execution": "live_ai",
+  "match": "Core fields match • inspect meaning",
+  "elapsed": 1990,
+  "quota": {
+    "used": 4,
+    "active": false
+  },
+  "analysis": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "Friend A ko ₹2,800 bheja for H1, pata nahi already counted.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "F2",
+        "source": "note",
+        "excerpt": "Friend B ko ₹500 cash diya, D1 ya T1.",
+        "issue": "allocation unclear",
+        "targets": [
+          "D1",
+          "T1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "ambiguous",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      },
+      {
+        "id": "P2",
+        "fact": "F2",
+        "amountText": "₹500",
+        "friend": "Friend B",
+        "method": "cash",
+        "kind": "reported repayment",
+        "match": "ambiguous",
+        "included": "unknown",
+        "reason": "multiple possibilities",
+        "targets": [
+          "D1",
+          "T1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which of these expenses did the transfer cover?",
+        "facts": [
+          "F2"
+        ]
+      },
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  }
+}

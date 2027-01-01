@@ -1,0 +1,69 @@
+{
+  "id": "paraphrase",
+  "expected": "Interpret wording not covered by the simple payment rule; preserve amount and uncertainty.",
+  "scopePaise": 450000,
+  "before": [
+    "Accommodation · AaravRecorded ₹4,500Confirmed repayment ₹0Provisional balance ₹4,500The group’s recorded progress is unchanged.",
+    "₹7,000"
+  ],
+  "after": [
+    "Accommodation · AaravRecorded ₹4,500Confirmed repayment ₹0Provisional balance ₹4,500The group’s recorded progress is unchanged.",
+    "₹7,000"
+  ],
+  "unchanged": true,
+  "mode": "Live AI analysis",
+  "apiStatus": 200,
+  "reason": "validated",
+  "execution": "live_ai",
+  "match": "Core fields match • inspect meaning",
+  "elapsed": 854,
+  "quota": {
+    "used": 2,
+    "active": false
+  },
+  "analysis": {
+    "version": "2.0",
+    "status": "needs clarification",
+    "facts": [
+      {
+        "id": "F1",
+        "source": "note",
+        "excerpt": "I wired Friend A ₹2,800 for H1.",
+        "issue": "reported payment",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "fact": "F1",
+        "amountText": "₹2,800",
+        "friend": "Friend A",
+        "method": "unknown",
+        "kind": "reported repayment",
+        "match": "candidate",
+        "included": "unknown",
+        "reason": "explicit reference",
+        "targets": [
+          "H1"
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "Is this payment already included in the outstanding amount?",
+        "facts": [
+          "F1"
+        ]
+      },
+      {
+        "question": "Did the recipient confirm receiving this payment?",
+        "facts": [
+          "F1"
+        ]
+      }
+    ]
+  }
+}

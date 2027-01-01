@@ -8,3 +8,9 @@ test-results/
 playwright-report/
 *.log
 .vercel/
+
+# Keep local runners and operational evidence out of public releases
+/local-evaluation/
+/docs/evidence/supervised-6ce1c6e/*.png
+/docs/evidence/supervised-6ce1c6e/campaign.json
+/docs/evidence/supervised-6ce1c6e/*-attempt.json

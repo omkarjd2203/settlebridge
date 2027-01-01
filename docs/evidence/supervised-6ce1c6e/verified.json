@@ -1,0 +1,12 @@
+{
+  "time": "2026-12-31T10:45:16.905Z",
+  "initial": {
+    "used": 0,
+    "active": false
+  },
+  "wrongOrigin": 403,
+  "wrongCode": 403,
+  "authorized": 200,
+  "consentRequired": true,
+  "liveLimit": 6
+}

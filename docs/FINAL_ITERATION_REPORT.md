@@ -1,3 +1,5 @@
+> Historical release notes. See the [graduation guide](REVIEWER_GUIDE.md) for current results and public replay. Access controls apply to new inference only.
+
 # SettleBridge final local iteration
 
 The baseline was main at 7cc53ff0154c2e69184fe5b11dbc844d84b8be81. SettleBridge is an independent simulation. No new live inference, hosted quota access, service configuration, push or deployment occurred during this iteration.

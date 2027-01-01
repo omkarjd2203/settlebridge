@@ -17,6 +17,10 @@ test("sample, manual review and fresh entry", async ({ page: p }, info) => {
   });
   await expect(p.getByText(/No live AI run/)).toBeVisible();
   await p.keyboard.press("Tab");
+  await expect(
+    p.getByRole("link", { name: "Research and AI evidence" }),
+  ).toBeFocused();
+  await p.keyboard.press("Tab");
   await expect(p.getByRole("button", { name: /Kasol trip/ })).toBeFocused();
   await p.getByRole("button", { name: "Kasol trip" }).click();
   await p

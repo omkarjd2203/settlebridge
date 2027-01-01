@@ -1,3 +1,5 @@
+> Historical release notes. See the [graduation guide](REVIEWER_GUIDE.md) for current results and public replay. Access controls apply to new inference only.
+
 # Research and controlled-AI update verification (30 Dec 2026)
 - Scope: cumulative update from the settlement-safety release (489cbd9) or previous graduation-review overlay. Public tester-facing accounting and original ledger arithmetic unchanged. Adds source-checked aggregate research, reviewer route, actual hosted synthetic model path guarded server-side, and a finite comparison protocol.
 - Offline checks: ESLint, TypeScript, 116 unit tests (112 preserved; four new hosted-review tests), production build. The sandbox uses Node's TSX import test command because TSX CLI IPC is unavailable.
